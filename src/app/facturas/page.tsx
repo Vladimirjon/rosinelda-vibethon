@@ -42,7 +42,7 @@ export default async function InvoicesPage({
             )}
             <input
               aria-label="Buscar por número de factura o cliente"
-              className={controlClassName(false, "min-w-0 flex-1 basis-56")}
+              className={controlClassName(false, "min-w-0 flex-1 basis-40")}
               defaultValue={query}
               key={query}
               name="q"
