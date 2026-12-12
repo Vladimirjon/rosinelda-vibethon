@@ -84,7 +84,7 @@ export function SiteSettingsForm({
             value={values.about}
           />
         </Field>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid items-start gap-5 sm:grid-cols-2">
           <Field error={errors.phone} htmlFor="phone" label="Teléfono">
             <Input
               aria-describedby={fieldDescribedBy("phone", {
@@ -112,7 +112,7 @@ export function SiteSettingsForm({
             />
           </Field>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid items-start gap-5 sm:grid-cols-2">
           <Field
             error={errors.hours}
             hint="Ejemplo: Todos los días, 9:00 a 19:00. Deja vacío si no aplica."
