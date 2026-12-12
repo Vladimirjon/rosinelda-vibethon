@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { login } from "./actions";
 
 const fieldClassName =
-  "block min-h-12 w-full rounded-xl border border-marron-claro bg-blanco px-3 text-[17px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marron";
+  "block min-h-12 w-full rounded-lg border border-marron-claro bg-blanco px-3 text-[17px]";
 
 export function LoginForm() {
   const [error, action, pending] = useActionState(login, "");
@@ -41,7 +41,7 @@ export function LoginForm() {
         </p>
       )}
       <button
-        className="min-h-12 rounded-xl bg-rojo px-4 font-semibold text-blanco focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marron"
+        className="primary-button justify-self-start"
         disabled={pending}
         type="submit"
       >
