@@ -22,7 +22,7 @@ Marcas: **Verificado** = lo abrí yo hoy. **Contexto** = otra fuente o mercado d
 | Dato verificado | Decisión |
 |---|---|
 | El domingo de 3 a 6 p. m. el local está lleno | La caja debe resistir ese pico: venta simple en 3 toques, botones grandes, cola de cocina. |
-| Cierra a las 7 p. m. | El sitio muestra "Abierto ahora, cierra a las 19:00" calculado de los ajustes, no escrito en el código. |
+| Cierra a las 7 p. m. | El sitio muestra "Abierto ahora, cierra a las 7 p. m." calculado de los ajustes, no escrito en el código. |
 | Hay teléfono y entrega a domicilio, pero no sitio | En celular, "Llamar" y "Cómo llegar" son las primeras acciones. No hace falta pedido en línea. |
 | El precio es el segundo tema en reseñas | Precios visibles y claros en la carta, con el IVA ya incluido. |
 | Favoritos: Ensalada de frutas y Copa Frisky | Sección "Favoritos" que sale de lo más vendido; ambos están en nuestras fotos. |

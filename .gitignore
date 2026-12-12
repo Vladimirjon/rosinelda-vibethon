@@ -3,6 +3,10 @@ node_modules/
 out/
 dist/
 coverage/
+local.db
+local.db-*
+*.tsbuildinfo
+next-env.d.ts
 .vercel/
 .turbo/
 *.log

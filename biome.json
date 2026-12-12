@@ -1,0 +1,26 @@
+{
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "formatter": {
+    "indentStyle": "space"
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "files": {
+    "includes": [
+      "src/**",
+      "*.json",
+      "*.ts",
+      "*.mjs",
+      "pnpm-workspace.yaml",
+      "!!**/.next",
+      "!!**/node_modules"
+    ]
+  }
+}

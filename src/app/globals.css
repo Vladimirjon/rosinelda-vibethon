@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme static {
+  --color-marron: #61340e;
+  --color-marron-claro: #875c38;
+  --color-beige: #d9c090;
+  --color-rojo: #bb1f34;
+  --color-amarillo: #fbd356;
+  --color-celeste: #7dcbe3;
+  --color-blanco: #ffffff;
+}
+
+@theme inline {
+  --font-sans: var(--font-source-sans);
+  --font-serif: var(--font-young-serif);
+}
