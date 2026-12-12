@@ -305,7 +305,7 @@ function busyDelayMs(retry: number, random: () => number) {
   return Math.round(base * (1 + 0.25 * random()));
 }
 
-async function retryOnBusy<T>(
+export async function retryOnBusy<T>(
   operation: () => Promise<T>,
   options?: AttemptOptions,
 ): Promise<T> {
