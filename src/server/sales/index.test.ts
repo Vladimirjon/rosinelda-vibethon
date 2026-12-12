@@ -1143,3 +1143,11 @@ test("rechaza un descuento fuera de rango y un total cotizado sin él", async ()
     closeSale(db, { ...input, discountPercent: 50 }),
   ).resolves.toMatchObject({ status: "conflict", reason: "price_changed" });
 });
+
+test("un intento guardado sin descuento se reconoce aunque se reenvíe con 0", async () => {
+  const input = await request();
+  const first = await closeSale(db, input);
+  await expect(
+    closeSale(db, { ...input, discountPercent: 0 }),
+  ).resolves.toEqual(first);
+});
