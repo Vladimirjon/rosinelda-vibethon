@@ -16,7 +16,7 @@ export async function login(_error: string, formData: FormData) {
   try {
     result = await signIn(username, password);
     if (result === "ok") {
-      const user = await getCurrentUser();
+      const user = await getCurrentUser().catch(() => null);
       if (user) destination = staffHome(user.role);
     }
   } catch {

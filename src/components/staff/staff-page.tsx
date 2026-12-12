@@ -42,7 +42,9 @@ export function StaffPage({
         <div className="staff-brand">
           <BrandLogo alt="La Rosinelda" className="size-10 object-contain" />
         </div>
-        <p className="staff-user">{user.username}</p>
+        <p className="staff-user">
+          {user.username}, {user.role === "ADMIN" ? "administración" : "caja"}
+        </p>
         <nav aria-label="Áreas del personal" className="staff-nav">
           {destinations.map(({ href, label }) => {
             const Icon = icons[href];

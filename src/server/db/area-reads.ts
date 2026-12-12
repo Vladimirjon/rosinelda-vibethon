@@ -1,4 +1,4 @@
-import { and, count, countDistinct, eq, isNull, lt } from "drizzle-orm";
+import { and, count, countDistinct, eq, isNull, lte } from "drizzle-orm";
 import { getDatabase } from "./client";
 import {
   categories,
@@ -79,5 +79,5 @@ export async function countProducts() {
 
 export async function countLowSupplies() {
   const db = await getDatabase();
-  return db.$count(supplies, lt(supplies.stockQty, supplies.minQty));
+  return db.$count(supplies, lte(supplies.stockQty, supplies.minQty));
 }
