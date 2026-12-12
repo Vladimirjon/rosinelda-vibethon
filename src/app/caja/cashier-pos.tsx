@@ -2,7 +2,7 @@
 
 import { Search, ShoppingBasket, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScoopCup, scoopColor } from "../../components/brand/scoop-cup";
+import { categoryColor } from "../../components/brand/category-color";
 import { OfflineNotice } from "../../components/offline-notice";
 import { Button } from "../../components/ui/button";
 import { controlClassName } from "../../components/ui/field";
@@ -55,10 +55,6 @@ export function CashierPos({
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [hasInteracted, setHasInteracted] = useState(false);
-
-  // Cada producto agregado deja caer una bola nueva en la copa.
-  const [drops, setDrops] = useState(0);
-  const scoops = drops ? [{ id: drops, color: scoopColor(drops) }] : [];
 
   const [discount, setDiscount] = useState(0);
 
@@ -205,13 +201,11 @@ export function CashierPos({
       return;
     }
     setCart((prev) => addCartItem(prev, { productId: product.id, qty: 1 }));
-    setDrops((count) => count + 1);
   }
 
   function handleConfirmBuilder(productId: number, options: CartOption[]) {
     setHasInteracted(true);
     setCart((prev) => addCartItem(prev, { productId, qty: 1, options }));
-    setDrops((count) => count + 1);
     setBuilderProduct(null);
   }
 
@@ -277,16 +271,16 @@ export function CashierPos({
     !quoteError;
 
   return (
-    <div className="lg:grid lg:min-h-[calc(100dvh-112px)] lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,28%)]">
       <p aria-atomic="true" aria-live="polite" className="sr-only">
         {announcement}
       </p>
 
       <section
         aria-label="Catálogo de caja"
-        className="min-w-0 px-4 pt-5 pb-28 md:px-8 md:pb-24 lg:px-10 lg:pb-10"
+        className="min-w-0 px-4 pt-4 pb-24 md:px-6 lg:pb-8"
       >
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           <div className="relative w-full max-w-md">
             <Search
               aria-hidden="true"
@@ -313,17 +307,10 @@ export function CashierPos({
             )}
           </div>
 
-          <nav
-            aria-label="Categorías"
-            className="flex gap-x-2 overflow-x-auto [scrollbar-width:none] border-b border-beige"
-          >
+          <nav aria-label="Categorías" className="flex flex-wrap gap-2">
             <button
               aria-pressed={selectedCategoryId === null && !query.trim()}
-              className={`inline-flex min-h-12 shrink-0 cursor-pointer items-center border-b-2 px-3 text-[16px] whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none ${
-                selectedCategoryId === null && !query.trim()
-                  ? "border-marron font-semibold text-marron"
-                  : "border-transparent text-marron-claro hover:text-marron hover:underline hover:underline-offset-8"
-              }`}
+              className="category-tab"
               onClick={() => {
                 setSelectedCategoryId(null);
                 setQuery("");
@@ -338,11 +325,8 @@ export function CashierPos({
               return (
                 <button
                   aria-pressed={active}
-                  className={`inline-flex min-h-12 shrink-0 cursor-pointer items-center border-b-2 px-3 text-[16px] whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none ${
-                    active
-                      ? "border-marron font-semibold text-marron"
-                      : "border-transparent text-marron-claro hover:text-marron hover:underline hover:underline-offset-8"
-                  }`}
+                  className="category-tab"
+                  data-family={categoryColor(category.name)}
                   key={category.id}
                   onClick={() => {
                     setSelectedCategoryId(category.id);
@@ -371,7 +355,7 @@ export function CashierPos({
             )}
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-5 xl:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {visibleProducts.map((product) => (
               <ProductTile
                 inCartQty={qtyByProductId.get(product.id) ?? 0}
@@ -386,10 +370,9 @@ export function CashierPos({
 
       <aside
         aria-label="Pedido actual"
-        className="hidden border-l border-beige bg-blanco lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col"
+        className="hidden border-l border-beige bg-blanco lg:sticky lg:top-(--staff-header-height) lg:flex lg:h-[calc(100dvh-var(--staff-header-height))] lg:flex-col"
       >
         <OrderPanel
-          cup={<ScoopCup scoops={scoops} />}
           entries={cart.entries}
           onCharge={handleOpenPayment}
           discount={discount}
@@ -408,9 +391,7 @@ export function CashierPos({
       </aside>
 
       {!mobileOrderOpen && !paymentOpen && (
-        <div className="fixed right-0 bottom-[calc(64px+env(safe-area-inset-bottom))] left-0 z-10 flex items-center justify-between gap-2 border-t border-beige bg-blanco px-3 py-2 md:bottom-0 md:left-[96px] md:px-6 lg:hidden">
-          <ScoopCup className="[--cup:36px]" scoops={scoops} />
-
+        <div className="fixed right-0 bottom-[calc(64px+env(safe-area-inset-bottom))] left-0 z-10 flex items-center justify-between gap-2 border-t border-beige bg-blanco px-3 py-2 md:bottom-0 md:left-(--staff-sidebar-width) md:px-6 lg:hidden">
           <div className="hidden min-w-0 sm:block">
             <p className="text-[13px] text-marron-claro tabular-nums">
               {unitCount === 0

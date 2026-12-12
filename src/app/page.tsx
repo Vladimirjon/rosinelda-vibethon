@@ -1,7 +1,9 @@
+import { MapPin, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import { categoryColor } from "../components/brand/category-color";
 import { BrandLogo } from "../components/brand/logo";
 import { SkipLink } from "../components/skip-link";
 import { formatUsd } from "../server/money";
@@ -68,56 +70,101 @@ function structuredData(site: Awaited<ReturnType<typeof readSite>>) {
 }
 
 const photoShapes = [
-  "aspect-[4/5] rounded-t-full rounded-b-[48px]",
-  "aspect-square rounded-full",
-  "aspect-[5/4] rounded-[48px]",
+  "aspect-[5/6] rounded-t-[46%] rounded-b-xl",
+  "aspect-[5/3] rounded-[2rem]",
+  "aspect-[5/3] rounded-[2rem]",
 ];
+
+const fruit = ["fresa", "frambuesa", "cereza", "kiwi"];
+
+function HeroPhotos({ items }: { items: SiteProduct[] }) {
+  if (items.length === 0) return null;
+
+  return (
+    <div className="hero-art">
+      {items.map(
+        ({ id, imageUrl, name }, index) =>
+          imageUrl && (
+            <div className={`hero-photo hero-photo-${index + 1}`} key={id}>
+              <Image
+                alt={name}
+                className="object-cover"
+                fill
+                preload={index === 0}
+                sizes={
+                  index === 0
+                    ? "(min-width: 1024px) 450px, 65vw"
+                    : "(min-width: 1024px) 200px, 34vw"
+                }
+                src={imageUrl}
+              />
+            </div>
+          ),
+      )}
+      {fruit.map((name) => (
+        <Image
+          alt=""
+          className={`hero-fruit hero-fruit-${name}`}
+          height={120}
+          key={name}
+          src={`/brand/fruta-${name}.webp`}
+          width={120}
+        />
+      ))}
+    </div>
+  );
+}
 
 function Featured({ items }: { items: SiteProduct[] }) {
   return (
-    <ul className="mx-auto grid max-w-4xl items-start gap-x-10 gap-y-10 px-6 py-14 sm:grid-cols-[1.35fr_1fr] md:py-20">
-      {items.map((item, index) => (
-        <li
-          className={`min-w-0 ${index === 0 ? "sm:row-span-2" : ""} ${index === 2 ? "sm:pl-6" : ""}`}
-          key={item.id}
-        >
-          <div className={`relative overflow-hidden ${photoShapes[index]}`}>
-            <Image
-              alt={item.name}
-              className="object-cover"
-              fill
-              sizes="(min-width: 640px) 480px, 100vw"
-              src={item.imageUrl ?? ""}
-            />
-          </div>
-          <p className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 font-serif text-2xl leading-snug">
-            <span className="min-w-0 wrap-anywhere">{item.name}</span>
-            <span className="tabular-nums">{formatUsd(item.priceCents)}</span>
-          </p>
-        </li>
-      ))}
-    </ul>
+    <section aria-labelledby="favoritos" className="site-section">
+      <h2 className="site-heading" id="favoritos">
+        Favoritos
+      </h2>
+      <ul className="mt-6 grid items-start gap-x-8 gap-y-6 sm:grid-cols-[1.25fr_1fr]">
+        {items.map((item, index) => (
+          <li
+            className={index === 0 ? "sm:row-span-2" : "sm:ml-6"}
+            key={item.id}
+          >
+            <div
+              className={`relative overflow-hidden bg-amarillo/30 ${photoShapes[index]}`}
+            >
+              <Image
+                alt=""
+                className="object-cover"
+                fill
+                sizes="(min-width: 768px) 520px, 92vw"
+                src={item.imageUrl ?? ""}
+              />
+            </div>
+            <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 border-b border-amarillo pb-2 text-xl leading-tight font-semibold">
+              <span className="min-w-0 wrap-anywhere">{item.name}</span>
+              <span className="shrink-0 tabular-nums">
+                {formatUsd(item.priceCents)}
+              </span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 function PriceRow({ item }: { item: SiteProduct }) {
   return (
-    <li className="flex min-h-16 items-center gap-4 border-b border-beige py-2">
-      {item.imageUrl ? (
+    <li className="flex min-h-14 items-center gap-3 border-b border-beige/60 px-2 py-2">
+      {item.imageUrl && (
         <Image
-          alt={item.name}
-          className="size-16 shrink-0 rounded-full object-cover"
-          height={128}
+          alt=""
+          className="size-12 shrink-0 rounded-full object-cover"
+          height={96}
           src={item.imageUrl}
-          width={128}
+          width={96}
         />
-      ) : (
-        <span aria-hidden="true" className="w-16 shrink-0" />
       )}
-      <span className="min-w-0 flex-1 text-[19px] wrap-anywhere">
-        {item.name}
-      </span>
-      <span className="text-[19px] font-semibold tabular-nums">
+      <span className="min-w-0 flex-1 text-lg wrap-anywhere">{item.name}</span>
+      <span className="text-xl font-semibold tabular-nums">
         {formatUsd(item.priceCents)}
       </span>
     </li>
@@ -129,7 +176,19 @@ export default async function Home() {
   const site = await readSite();
   const { shop, promos, featured, menu, flavors, extras } = site;
   const contact = parseContact(shop.contactText);
-  const hero = featured[0]?.imageUrl;
+  const housePhoto = menu
+    .flatMap(({ items }) => items)
+    .find(({ name, imageUrl }) => imageUrl && name === "Copa Rosinelda");
+  const heroItems = housePhoto
+    ? [housePhoto, ...featured.filter(({ id }) => id !== housePhoto.id)].slice(
+        0,
+        3,
+      )
+    : featured;
+  const directions = contact.address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name} ${contact.address}`)}`
+    : null;
+  const now = new Date();
   const sections = [
     { href: "#carta", label: "Carta" },
     ...(promos.length ? [{ href: "#promociones", label: "Promos" }] : []),
@@ -144,11 +203,14 @@ export default async function Home() {
         dangerouslySetInnerHTML={{ __html: structuredData(site) }}
         type="application/ld+json"
       />
-      <header className="mx-auto flex min-h-20 max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 py-3 md:px-10">
-        <BrandLogo alt={shop.name} className="h-auto w-12 md:w-14" />
+      <header className="mx-auto flex max-w-7xl items-center justify-between gap-1 px-3 py-1.5 md:px-8">
+        <BrandLogo
+          alt={shop.name}
+          className="h-auto w-[72px] shrink-0 md:w-24"
+        />
         <nav
           aria-label="Sitio público"
-          className="flex flex-wrap items-center gap-x-0.5 text-[17px] md:gap-x-5"
+          className="flex items-center text-[15px] font-semibold sm:gap-3 sm:text-[17px]"
         >
           {sections.map(({ href, label }) => (
             <a className="site-link" href={href} key={href}>
@@ -161,66 +223,56 @@ export default async function Home() {
         </nav>
       </header>
       <main id="contenido" tabIndex={-1}>
-        <section className="overflow-hidden rounded-br-[96px] bg-amarillo md:rounded-br-[160px]">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-[1.1fr_1fr] md:px-10 md:py-20">
+        <section className="bg-celeste">
+          <div className="hero-layout">
             <div className="min-w-0">
-              <p className="text-xl">Heladería, frutería y cafetería</p>
-              <h1 className="mt-5 font-serif text-[clamp(3rem,8vw,5.5rem)] leading-[1.02] tracking-[-0.03em] break-words">
-                {shop.name}
+              <h1 className="hero-title">
+                El placer
+                <br className="hidden sm:block" /> de saborear
               </h1>
-              <p className="mt-4 text-xl">
-                {cityOf(contact.address)
-                  ? `${cityOf(contact.address)}, desde 1988`
-                  : "Desde 1988"}
+              <p className="mt-4 max-w-[33ch] text-xl leading-snug md:text-[22px]">
+                {shop.name}, heladería, frutería y cafetería en Ibarra desde
+                1988
               </p>
-              <a className="primary-button mt-8" href="#carta">
-                Ver la carta
-              </a>
-            </div>
-            {hero && (
-              <div className="relative mx-auto aspect-square w-full max-w-md">
-                <span className="absolute -right-[12%] -bottom-[8%] size-3/4 rounded-full bg-celeste" />
-                <Image
-                  alt={featured[0].name}
-                  className="rounded-full border-8 border-blanco object-cover"
-                  fill
-                  preload
-                  sizes="(min-width: 768px) 450px, 100vw"
-                  src={hero}
-                />
+              <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 md:mt-7">
+                <a className="primary-button" href="#carta">
+                  Ver la carta
+                </a>
+                {directions && (
+                  <a
+                    className="site-link gap-2 font-semibold underline underline-offset-4"
+                    href={directions}
+                  >
+                    <MapPin aria-hidden="true" size={18} /> Cómo llegar
+                  </a>
+                )}
               </div>
-            )}
+              {contact.hours && (
+                <OpenHours compact hours={contact.hours} now={now} />
+              )}
+            </div>
+            <HeroPhotos items={heroItems} />
           </div>
         </section>
 
-        {featured.length > 1 && (
-          <section aria-label="De la casa">
-            <Featured items={featured} />
-          </section>
-        )}
+        {featured.length > 0 && <Featured items={featured} />}
 
         {promos.length > 0 && (
-          <section aria-labelledby="promociones" className="bg-celeste">
-            <div className="mx-auto max-w-6xl px-4 py-12 md:px-10">
-              <h2
-                className="font-serif text-4xl leading-tight md:text-5xl"
-                id="promociones"
-                tabIndex={-1}
-              >
+          <section aria-labelledby="promociones" className="bg-amarillo">
+            <div className="site-section grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <h2 className="site-heading" id="promociones" tabIndex={-1}>
                 Promociones
               </h2>
-              <ul className="mt-8 grid gap-8 md:grid-cols-2">
+              <ul className="grid gap-5 divide-y divide-marron/30">
                 {promos.map((promo) => (
                   <li
-                    className="min-w-0 border-l-4 border-marron pl-5 wrap-anywhere"
+                    className="min-w-0 pb-4 wrap-anywhere last:pb-0"
                     key={promo.id}
                   >
                     <h3 className="font-serif text-2xl leading-tight">
                       {promo.title}
                     </h3>
-                    <p className="mt-2 max-w-[48ch] text-[18px]">
-                      {promo.body}
-                    </p>
+                    <p className="mt-1 max-w-[52ch] text-lg">{promo.body}</p>
                   </li>
                 ))}
               </ul>
@@ -228,26 +280,22 @@ export default async function Home() {
           </section>
         )}
 
-        <section
-          aria-labelledby="carta"
-          className="mx-auto max-w-6xl px-4 py-14 md:px-10 md:py-20"
-        >
-          <h2
-            className="font-serif text-4xl leading-tight md:text-5xl"
-            id="carta"
-            tabIndex={-1}
-          >
+        <section aria-labelledby="carta" className="site-section">
+          <h2 className="site-heading" id="carta" tabIndex={-1}>
             Carta
           </h2>
           {menu.length === 0 && (
-            <p className="mt-5 text-[17px]">
+            <p className="mt-3 text-[17px]">
               Todavía no hay productos en la carta.
             </p>
           )}
-          <div className="mt-8 gap-16 md:columns-2">
+          <div className="mt-6 gap-10 md:columns-2">
             {menu.map(({ name, items }) => (
-              <div className="mb-10 break-inside-avoid" key={name}>
-                <h3 className="border-b-2 border-marron pb-2 font-serif text-2xl">
+              <div className="mb-8 break-inside-avoid" key={name}>
+                <h3
+                  className="rounded-md bg-(--family) px-3 py-2 font-serif text-[22px]"
+                  data-family={categoryColor(name)}
+                >
                   {name}
                 </h3>
                 <ul>
@@ -261,70 +309,65 @@ export default async function Home() {
         </section>
 
         {(flavors.length > 0 || extras.length > 0) && (
-          <section aria-labelledby="sabores" className="bg-beige">
-            <div className="mx-auto grid max-w-6xl gap-12 px-4 py-14 md:grid-cols-[1.4fr_1fr] md:px-10 md:py-20">
+          <section aria-labelledby="sabores" className="bg-beige/30">
+            <div className="site-section grid gap-9 md:grid-cols-[1.45fr_1fr]">
               <div className="min-w-0">
-                <h2 className="text-xl font-semibold" id="sabores">
+                <h2 className="site-heading" id="sabores">
                   Sabores
                 </h2>
                 <FlavorCup
                   flavors={flavors.map(({ id, name }) => ({ id, name }))}
                 />
               </div>
-              <div className="min-w-0">
-                <h2 className="text-xl font-semibold">Arma tu helado</h2>
-                <ul className="mt-2">
-                  {extras.map((item) => (
-                    <li
-                      className="flex justify-between gap-4 border-b border-marron/30 py-3 text-[18px]"
-                      key={item.id}
-                    >
-                      <span className="min-w-0 wrap-anywhere">{item.name}</span>
-                      <span className="tabular-nums">
-                        {formatUsd(item.priceCents)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {extras.length > 0 && (
+                <div className="min-w-0 md:pt-2">
+                  <h3 className="font-serif text-2xl">Arma tu helado</h3>
+                  <ul className="mt-2">
+                    {extras.map((item) => (
+                      <PriceRow item={item} key={item.id} />
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </section>
         )}
 
         {shop.about && (
-          <section className="mx-auto max-w-6xl px-4 py-14 md:px-10 md:py-24">
-            <p className="max-w-[24ch] font-serif text-3xl leading-snug whitespace-pre-line wrap-anywhere md:text-5xl md:leading-snug">
+          <section
+            aria-labelledby="historia"
+            className="site-section grid gap-4 md:grid-cols-[1fr_2fr]"
+          >
+            <h2 className="site-heading" id="historia">
+              Nuestra historia
+            </h2>
+            <p className="max-w-[32ch] text-[clamp(1.375rem,3vw,2rem)] leading-snug whitespace-pre-line wrap-anywhere">
               {shop.about}
             </p>
           </section>
         )}
       </main>
 
-      <footer className="rounded-tl-[96px] bg-marron text-blanco md:rounded-tl-[160px]">
-        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-2 md:px-10 md:py-20">
+      <footer className="bg-celeste/30">
+        <div className="site-section grid gap-7 md:grid-cols-2">
           <div className="min-w-0">
-            <h2
-              className="font-serif text-[30px] leading-tight"
-              id="contacto"
-              tabIndex={-1}
-            >
+            <h2 className="site-heading" id="contacto" tabIndex={-1}>
               Contacto
             </h2>
-            <div className="mt-3 grid justify-items-start text-[18px] wrap-anywhere">
+            <div className="mt-2 grid justify-items-start text-lg wrap-anywhere">
               {contact.phone && (
                 <a
-                  className="site-link -ml-2"
+                  className="site-link -ml-2 gap-2"
                   href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
                 >
+                  <Phone aria-hidden="true" className="shrink-0" size={18} />
                   Llamar al {contact.phone}
                 </a>
               )}
-              {contact.address && (
-                <a
-                  className="site-link -ml-2"
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name} ${contact.address}`)}`}
-                >
-                  Cómo llegar: {contact.address}
+              {directions && (
+                <a className="site-link -ml-2 gap-2" href={directions}>
+                  <MapPin aria-hidden="true" className="shrink-0" size={18} />
+                  {contact.address}
                 </a>
               )}
               {contact.note && (
@@ -334,9 +377,7 @@ export default async function Home() {
               )}
             </div>
           </div>
-          {contact.hours && (
-            <OpenHours hours={contact.hours} now={new Date()} />
-          )}
+          {contact.hours && <OpenHours hours={contact.hours} now={now} />}
         </div>
       </footer>
     </>

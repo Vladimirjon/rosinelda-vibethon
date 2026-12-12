@@ -8,7 +8,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
 import { Button } from "../../components/ui/button";
 import { Select } from "../../components/ui/field";
 import { formatUsd } from "../../server/money";
@@ -19,7 +19,6 @@ import type { PosProduct } from "./types";
 const DISCOUNTS = [0, 5, 10, 15, 20, 50, 100];
 
 export function OrderPanel({
-  cup,
   discount,
   onDiscount,
   entries,
@@ -35,9 +34,7 @@ export function OrderPanel({
   onRetryQuote,
   onCharge,
   onClose,
-  showChargeButton = true,
 }: {
-  cup?: ReactNode;
   discount: number;
   onDiscount: (percent: number) => void;
   entries: readonly CartEntry[];
@@ -53,7 +50,6 @@ export function OrderPanel({
   onRetryQuote: () => void;
   onCharge: () => void;
   onClose?: () => void;
-  showChargeButton?: boolean;
 }) {
   const unitCount = countCartUnits(entries);
   // El panel existe dos veces (lateral y celular): cada uno con su id.
@@ -65,18 +61,22 @@ export function OrderPanel({
     !quoteLoading &&
     !quoteError;
 
+  const total =
+    entries.length === 0
+      ? formatUsd(0)
+      : quote && quoteReady
+        ? formatUsd(quote.totalCents)
+        : null;
+
   return (
     <div className="flex h-full min-h-0 flex-col bg-blanco">
-      <div className="flex items-center justify-between gap-2 border-b border-beige px-5 py-3.5">
-        {cup}
+      <div className="flex items-center justify-between gap-2 border-b border-beige px-4 py-3">
         <div className="min-w-0 flex-1">
           <h2 className="font-serif text-2xl leading-tight text-marron">
-            Pedido
+            Tu pedido
           </h2>
           <p className="text-[14px] text-marron-claro tabular-nums">
-            {unitCount === 0
-              ? "Sin productos"
-              : `${unitCount} ${unitCount === 1 ? "producto" : "productos"}`}
+            {unitCount} {unitCount === 1 ? "producto" : "productos"}
           </p>
         </div>
 
@@ -103,7 +103,7 @@ export function OrderPanel({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {quoteError && (
           <div
             className="mb-4 grid gap-2.5 rounded-lg bg-amarillo p-3.5 text-[15px] font-semibold text-marron"
@@ -130,17 +130,13 @@ export function OrderPanel({
         )}
 
         {entries.length === 0 ? (
-          <div className="grid justify-items-center gap-2 py-12 text-center">
-            <ShoppingBasket
-              aria-hidden="true"
-              className="text-marron-claro"
-              size={36}
-            />
-            <p className="text-[18px] font-semibold text-marron">
-              Pedido sin productos
+          <div className="grid justify-items-start gap-2 rounded-xl bg-beige/20 p-4">
+            <ShoppingBasket aria-hidden="true" className="mb-1" size={24} />
+            <p className="text-lg leading-tight font-semibold">
+              Empieza por el catálogo
             </p>
-            <p className="max-w-[28ch] text-[15px] text-marron-claro">
-              Toca un producto del catálogo para agregarlo y calcular el total.
+            <p className="max-w-[28ch] text-base leading-snug">
+              Toca un producto para agregarlo al pedido.
             </p>
           </div>
         ) : (
@@ -168,10 +164,10 @@ export function OrderPanel({
                     : "";
 
               return (
-                <li className="py-3.5 first:pt-0" key={entry.key}>
+                <li className="py-2 first:pt-0" key={entry.key}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[16px] leading-snug font-semibold text-marron wrap-anywhere">
+                      <p className="text-lg leading-tight font-semibold text-marron wrap-anywhere">
                         {lineName}
                       </p>
                       {optionsSummary && (
@@ -180,12 +176,12 @@ export function OrderPanel({
                         </p>
                       )}
                     </div>
-                    <p className="shrink-0 text-[16px] font-semibold text-marron tabular-nums">
+                    <p className="shrink-0 text-xl leading-tight font-semibold text-marron tabular-nums">
                       {quotedLine ? formatUsd(quotedLine.amountCents) : "..."}
                     </p>
                   </div>
 
-                  <div className="mt-2 flex items-center justify-between gap-2">
+                  <div className="mt-1 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1">
                       <Button
                         aria-label={`Quitar uno de ${lineName}`}
@@ -224,7 +220,7 @@ export function OrderPanel({
         )}
       </div>
 
-      <div className="grid gap-3 border-t border-beige bg-blanco px-5 py-4">
+      <div className="grid gap-2.5 border-t border-beige bg-blanco px-4 py-3">
         <label
           className="flex items-center justify-between gap-3 text-[15px] text-marron-claro"
           htmlFor={discountId}
@@ -276,32 +272,34 @@ export function OrderPanel({
                   : "..."}
             </dd>
           </div>
-          <div className="flex items-baseline justify-between gap-2 border-t border-beige pt-2 text-[20px]">
-            <dt className="font-bold text-marron">Total</dt>
-            <dd className="font-serif text-2xl leading-none text-marron tabular-nums">
-              {entries.length === 0
-                ? formatUsd(0)
-                : quote && quoteReady
-                  ? formatUsd(quote.totalCents)
-                  : "Calculando..."}
+          <div className="mt-1 grid gap-1 rounded-lg bg-amarillo px-3 py-2.5">
+            <dt className="text-base font-semibold">Total</dt>
+            <dd className="min-h-10 font-serif text-[42px] leading-none tabular-nums">
+              {total === null ? (
+                <span className="align-middle font-sans text-base font-semibold">
+                  {quoteError ? "Por calcular" : "Calculando..."}
+                </span>
+              ) : (
+                <span className="order-amount block wrap-anywhere" key={total}>
+                  {total}
+                </span>
+              )}
             </dd>
           </div>
         </dl>
 
-        {showChargeButton && (
-          <Button
-            className="w-full text-[18px] tabular-nums"
-            disabled={!canCharge}
-            onClick={onCharge}
-            variant="primary"
-          >
-            {quoteLoading && entries.length > 0
-              ? "Calculando total..."
-              : entries.length > 0 && quote && quoteReady
-                ? `Cobrar ${formatUsd(quote.totalCents)}`
-                : "Cobrar $0.00"}
-          </Button>
-        )}
+        <Button
+          className="w-full text-[18px] tabular-nums"
+          disabled={!canCharge}
+          onClick={onCharge}
+          variant="primary"
+        >
+          {quoteLoading && entries.length > 0
+            ? "Calculando total..."
+            : entries.length > 0 && quote && quoteReady
+              ? `Cobrar ${formatUsd(quote.totalCents)}`
+              : "Cobrar $0.00"}
+        </Button>
       </div>
     </div>
   );

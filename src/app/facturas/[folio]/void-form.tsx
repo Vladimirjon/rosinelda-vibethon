@@ -35,7 +35,12 @@ export function VoidForm({ folio }: { folio: number }) {
             required
           />
         </Field>
-        <Button className="justify-self-start" disabled={pending} type="submit">
+        <Button
+          className="justify-self-start"
+          disabled={pending}
+          type="submit"
+          variant="secondary"
+        >
           {pending ? "Anulando" : "Confirmar anulación"}
         </Button>
       </form>

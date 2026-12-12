@@ -20,6 +20,7 @@ const youngSerif = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "La Rosinelda",
+  icons: "/brand/logo-rosinelda-color.svg",
 };
 
 export const viewport: Viewport = { viewportFit: "cover" };

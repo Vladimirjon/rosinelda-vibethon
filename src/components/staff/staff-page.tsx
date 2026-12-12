@@ -1,13 +1,11 @@
 import {
   ChefHat,
   LayoutDashboard,
-  LogOut,
   Receipt,
   ShoppingBasket,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { logout } from "../../app/ingresar/actions";
 import { BrandLogo } from "../brand/logo";
 import { SkipLink } from "../skip-link";
 import { navFor, type StaffPath, type StaffRole } from "./nav";
@@ -24,13 +22,11 @@ export function StaffPage({
   user,
   path,
   summary,
-  action,
   children,
 }: {
   user?: { username: string; role: StaffRole };
   path: StaffPath;
   summary?: string;
-  action?: ReactNode;
   children?: ReactNode;
 }) {
   const role: StaffRole =
@@ -47,13 +43,8 @@ export function StaffPage({
       <SkipLink />
       <div className="staff-chrome">
         <div className="staff-brand">
-          <BrandLogo alt="La Rosinelda" className="size-10 object-contain" />
+          <BrandLogo alt="La Rosinelda" className="h-auto w-24" />
         </div>
-        <p className="staff-user">
-          {user
-            ? `${user.username}, ${user.role === "ADMIN" ? "administración" : "caja"}`
-            : ""}
-        </p>
         <nav aria-label="Áreas del personal" className="staff-nav">
           {destinations.map(({ href, label }) => {
             const Icon = icons[href];
@@ -78,20 +69,9 @@ export function StaffPage({
             );
           })}
         </nav>
-        <form action={logout} className="staff-logout-form">
-          <button className="staff-logout" type="submit">
-            <LogOut aria-hidden="true" size={24} />
-            <span>Cerrar sesión</span>
-          </button>
-        </form>
       </div>
       <main className="min-w-0" id="contenido" tabIndex={-1}>
-        <PageHeader
-          action={action}
-          area={area.href}
-          title={area.label}
-          user={user}
-        />
+        <PageHeader title={area.label} role={user?.role} />
         {area.tabs && (
           <nav
             aria-label="Administración"
