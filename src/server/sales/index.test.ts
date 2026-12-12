@@ -13,6 +13,7 @@ import {
   closeSale,
   quoteCart,
   SaleConfirmationPendingError,
+  voidInvoice,
 } from ".";
 import { type AttemptOptions, attemptSale, closeSchema } from "./close";
 
@@ -1032,4 +1033,75 @@ test("lanza SaleConfirmationPendingError cuando fallan el commit y la consulta p
   expect(rolledBackError).toMatchObject({
     attemptId: rolledBackInput.attemptId,
   });
+});
+
+async function addAdmin() {
+  await db.insert(users).values({
+    id: 3,
+    username: "admin",
+    passwordHash: "prueba",
+    role: "ADMIN",
+    active: true,
+  });
+}
+
+test("anular devuelve lo que salió, una sola vez, y no reutiliza el folio", async () => {
+  await addAdmin();
+  const before = await snapshot();
+  await closeSale(db, await request(builder));
+  // La receta cambia después de vender: se devuelve lo vendido, no la receta.
+  await db.update(recipeItems).set({ qty: 9 });
+
+  const void1 = { adminId: 3, folio: 1, reason: "Pedido equivocado" };
+  const results = await Promise.all([
+    voidInvoice(db, void1),
+    voidInvoice(db, void1),
+  ]);
+  expect(results).toEqual([{ status: "voided" }, { status: "already_voided" }]);
+
+  const after = await snapshot();
+  expect(after.stock).toEqual(before.stock);
+  expect(after.invoices).toEqual([
+    expect.objectContaining({
+      number: 1,
+      voidBy: 3,
+      voidReason: "Pedido equivocado",
+      voidAt: expect.any(Date),
+    }),
+  ]);
+  expect(after.payments).toEqual([
+    expect.objectContaining({ status: "APPROVED" }),
+  ]);
+
+  await db.update(recipeItems).set({ qty: 1 });
+  await expect(closeSale(db, await request())).resolves.toMatchObject({
+    status: "approved",
+    folio: 2,
+  });
+});
+
+test("un fallo a mitad de la anulación no cambia nada", async () => {
+  await addAdmin();
+  await closeSale(db, await request(builder));
+  const sold = await snapshot();
+  await db.$client.execute(`CREATE TRIGGER fallo_anular AFTER INSERT ON stock_movements
+    WHEN NEW.kind = 'VOID' BEGIN SELECT RAISE(ABORT, 'fallo'); END`);
+  await expect(
+    voidInvoice(db, { adminId: 3, folio: 1, reason: "Prueba" }),
+  ).rejects.toThrow();
+  expect(await snapshot()).toEqual(sold);
+});
+
+test("un cajero no anula, sin motivo no se anula y un folio ajeno no existe", async () => {
+  await addAdmin();
+  await closeSale(db, await request());
+  await expect(
+    voidInvoice(db, { adminId: 1, folio: 1, reason: "Prueba" }),
+  ).rejects.toThrow("administración");
+  await expect(
+    voidInvoice(db, { adminId: 3, folio: 1, reason: "  " }),
+  ).rejects.toThrow(ZodError);
+  await expect(
+    voidInvoice(db, { adminId: 3, folio: 99, reason: "Prueba" }),
+  ).resolves.toEqual({ status: "not_found" });
 });

@@ -236,3 +236,17 @@
     outline-offset: -3px;
   }
 }
+
+@media print {
+  .skip-link,
+  .staff-chrome,
+  .staff-shell main > header {
+    display: none;
+  }
+
+  .staff-shell {
+    display: block;
+    min-height: 0;
+    padding: 0;
+  }
+}

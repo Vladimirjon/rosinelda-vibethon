@@ -9,8 +9,9 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "../../components/ui/button";
+import { Button, buttonClassName } from "../../components/ui/button";
 import { Field, fieldDescribedBy, Input } from "../../components/ui/field";
 import { formatUsd, formatUsdInput, parseUsdToCents } from "../../server/money";
 import {
@@ -433,13 +434,21 @@ export function PaymentDialog({
             </div>
           </dl>
 
-          <Button
-            className="w-full text-[18px]"
-            onClick={handleFinishNewSale}
-            variant="primary"
-          >
-            Nueva venta
-          </Button>
+          <div className="grid gap-2">
+            <Button
+              className="w-full text-[18px]"
+              onClick={handleFinishNewSale}
+              variant="primary"
+            >
+              Nueva venta
+            </Button>
+            <Link
+              className={buttonClassName("secondary", "w-full")}
+              href={`/facturas/${receipt.folio}`}
+            >
+              Ver e imprimir la factura
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="grid gap-5 overflow-y-auto px-5 py-5">

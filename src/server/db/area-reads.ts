@@ -52,11 +52,6 @@ export async function readCashierCounts() {
   return totals;
 }
 
-export async function countInvoices() {
-  const db = await getDatabase();
-  return db.$count(invoices);
-}
-
 export async function countValidSales() {
   const db = await getDatabase();
   return db.$count(invoices, isNull(invoices.voidAt));
