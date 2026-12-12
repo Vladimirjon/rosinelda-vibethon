@@ -537,20 +537,10 @@ export async function seedDemo(
         ])
         .onConflictDoNothing();
 
-      const promotionRows = await tx
-        .select({ title: promotions.title })
-        .from(promotions)
-        .where(
-          inArray(
-            promotions.title,
-            demoPromotions.map(({ title }) => title),
-          ),
-        );
-      const missingPromotions = demoPromotions.filter(
-        ({ title }) => !promotionRows.some((row) => row.title === title),
-      );
-      if (missingPromotions.length) {
-        await tx.insert(promotions).values(missingPromotions);
+      // Las promociones de ejemplo solo entran en una base sin promociones:
+      // después las administra el panel.
+      if (!(await tx.$count(promotions))) {
+        await tx.insert(promotions).values(demoPromotions);
       }
 
       await tx
