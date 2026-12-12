@@ -11,10 +11,16 @@ import { siteUrl } from "../server/site/url";
 import { FlavorCup } from "./sitio/flavor-cup";
 import { OpenHours } from "./sitio/open-hours";
 
+// La dirección termina con la ciudad: "Yacucalle, Ibarra".
+function cityOf(address: string) {
+  return address.split(",").at(-1)?.trim() ?? "";
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const { shop, featured } = await readSite();
-  const title = `${shop.name}: heladería en Ibarra desde 1988`;
+  const city = cityOf(parseContact(shop.contactText).address);
+  const title = `${shop.name}: heladería${city ? ` en ${city}` : ""} desde 1988`;
   const image = featured[0]?.imageUrl;
   return {
     title,
@@ -50,7 +56,7 @@ function structuredData(site: Awaited<ReturnType<typeof readSite>>) {
       ? {
           "@type": "PostalAddress",
           streetAddress: address,
-          addressLocality: "Ibarra",
+          addressLocality: cityOf(address),
           addressCountry: "EC",
         }
       : undefined,
@@ -162,7 +168,11 @@ export default async function Home() {
               <h1 className="mt-5 font-serif text-[clamp(3rem,8vw,5.5rem)] leading-[1.02] tracking-[-0.03em] break-words">
                 {shop.name}
               </h1>
-              <p className="mt-4 text-xl">Ibarra, desde 1988</p>
+              <p className="mt-4 text-xl">
+                {cityOf(contact.address)
+                  ? `${cityOf(contact.address)}, desde 1988`
+                  : "Desde 1988"}
+              </p>
               <a className="primary-button mt-8" href="#carta">
                 Ver la carta
               </a>

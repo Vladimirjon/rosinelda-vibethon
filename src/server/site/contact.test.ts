@@ -23,3 +23,17 @@ test("solo entiende un rango de horas válido", () => {
   expect(parseHours("19:00 a 9:00")).toBeUndefined();
   expect(parseHours("Por las tardes")).toBeUndefined();
 });
+
+test("una nota que parece etiqueta sigue siendo nota", () => {
+  const contact = {
+    phone: "",
+    address: "",
+    hours: "",
+    note: "Horario: cerrado en feriados",
+  };
+  expect(parseContact(formatContact(contact))).toEqual(contact);
+});
+
+test("rechaza minutos imposibles", () => {
+  expect(parseHours("9:90 a 19:00")).toBeUndefined();
+});
