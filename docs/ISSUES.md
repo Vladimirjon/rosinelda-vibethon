@@ -8,7 +8,7 @@ Quién: **Cx** Codex, **Ag** Antigravity, **Cp** Copilot, **Cl** Claude (revisa 
 
 | ID | Issue | Terminado cuando | Depende de | h | Quién |
 |---|---|---|---|---|---|
-| I-00 | Arranque y despliegue: Next.js, Tailwind con los 7 colores, Open Sans (no Myriad Pro), precio con IVA incluido en `settings`, Turso, Vercel | La URL de producción muestra un dato leído de Turso y la página usa los 7 colores y Open Sans | – | 2 | Tú + Cl |
+| I-00 | Arranque y despliegue: Next.js, Tailwind con los 7 colores, Young Serif y Source Sans 3 (no Myriad Pro), precio con IVA incluido en `settings`, Turso, Vercel | La URL de producción muestra un dato leído de Turso y la página usa los 7 colores, Young Serif y Source Sans 3 | – | 2 | Tú + Cl |
 | I-01 | Esquema y migración (según `datos.md`) | La migración corre en local y en Turso; restricciones y claves foráneas verificadas | I-00 | 2 | Cx |
 | I-02 | Núcleo: dinero, sesión, inicio de sesión y roles | Pruebas de dinero en verde; un cajero no puede ejecutar acciones de administrador | I-01 | 3 | Cx |
 | I-03 | Datos de demostración e imágenes optimizadas en Blob | El script carga todo en una base vacía, se puede repetir y las imágenes cargan | I-01 | 3 | Ag |

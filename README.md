@@ -93,4 +93,4 @@ Pagos, facturas, clientes y precios son de demostración: sin pasarela real, sin
 
 ## Licencias de terceros
 
-Young Serif y Source Sans 3 (SIL OFL 1.1), Lucide (ISC), Three.js (MIT). Myriad Pro, la fuente oficial de la marca, es comercial y no se incluye. El logo, las fotos y los textos de marca pertenecen a La Rosinelda.
+Young Serif y Source Sans 3 (SIL OFL 1.1), Lucide (ISC), Three.js (MIT, si se elige el constructor en 3D). Myriad Pro, la fuente oficial de la marca, es comercial y no se incluye. El logo, las fotos y los textos de marca pertenecen a La Rosinelda.

@@ -17,7 +17,7 @@ Cada regla lleva su fuente. Donde las fuentes se contradicen o solo hay blogs de
 
 **Tamaño de los botones** ([WCAG 2.5.8 y 2.5.5](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html))
 - Mínimo 24×24 px (nivel AA), recomendado 44×44 px (nivel AAA). Material usa 48 dp, pero las fuentes no coinciden en el detalle.
-- **Decisión:** 48 px en caja, constructor y botones principales del celular; 44 px como mínimo en el resto.
+- **Decisión:** 48 px como mínimo en todos los controles táctiles (regla de `AGENTS.md`).
 
 **Animación** ([NN/G](https://nngroup.com/articles/animation-duration), [web.dev](https://web.dev/learn/accessibility/motion))
 - La mayoría entre 100 y 500 ms; la retroalimentación simple, cerca de 100 ms. Respetar `prefers-reduced-motion`. WCAG 2.3.3 es nivel AAA.

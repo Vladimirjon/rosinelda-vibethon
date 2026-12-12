@@ -5,9 +5,9 @@ Fuentes: bases oficiales (PDF), guía visual recibida, auditoría de datos de Co
 ## Decisiones acordadas
 
 1. **Precio con IVA incluido.** Lo que ve el cliente en la carta es lo que paga; la factura separa subtotal e IVA (15 %). Coinciden Opus y Codex. Antigravity sugería lo contrario (base sin IVA); lo descarté porque cuadra peor al centavo.
-2. **Medios originales fuera de git.** Carpeta `app/docs/material/` ignorada por git, con un README que explica cómo obtenerlos; en el repo solo van versiones optimizadas. Motivos verificados en la documentación de GitHub: bloquea archivos de más de 100 MiB (dos de tus videos pesan 336 MB y 211 MB) y recomienda repositorios de menos de 1 GB (son 1,2 GB). Vercel Blob gratis da 1 GB de almacenamiento y corta el acceso si se supera.
+2. **Medios originales fuera de git.** Carpeta `docs/material/` ignorada por git, con un README que explica cómo obtenerlos; en el repo solo van versiones optimizadas. Motivos verificados en la documentación de GitHub: bloquea archivos de más de 100 MiB (dos de tus videos pesan 336 MB y 211 MB) y recomienda repositorios de menos de 1 GB (son 1,2 GB). Vercel Blob gratis da 1 GB de almacenamiento y corta el acceso si se supera.
 3. **Crear repositorio público e issues en el minuto cero del cronómetro**, no antes. Así el historial de commits nace dentro de las 72 horas.
-4. **Open Sans** en lugar de Myriad Pro (comercial, repo público). La guía lo permite.
+4. **Young Serif (títulos) y Source Sans 3 (texto)**, alojadas en el proyecto, en lugar de Myriad Pro (comercial, repo público); ya no se usa Open Sans.
 5. **El README debe decir qué IA usaste** (lo piden las bases). Tu regla de no poner atribución de IA se mantiene en commits, PRs e issues; en el README va solo como sección de proceso.
 
 ## Stack (fijar versiones exactas en la hora 0)
@@ -28,13 +28,13 @@ Detalle completo del esquema (16 tablas), pseudocódigo y pruebas: `datos.md`.
 
 ## Diseño
 
-Contrastes verificados por mí (calculados): marrón #61340E sobre blanco 10,5, sobre amarillo 7,3, sobre beige 5,9, sobre celeste 5,8; blanco sobre rojo #BB1F34 6,3; marrón claro #875C38 sobre blanco 5,8. **No usar** marrón claro sobre beige (3,3) ni blanco sobre celeste, beige o amarillo (menos de 1,9). Botón principal en rojo, uno por pantalla. Detalle: `diseno.md`.
+Contrastes verificados por mí (calculados): marrón #61340E sobre blanco 10,5, sobre amarillo 7,3, sobre beige 5,9, sobre celeste 5,8; blanco sobre rojo #BB1F34 6,3; marrón claro #875C38 sobre blanco 5,8. **No usar** marrón claro sobre beige (3,3) ni blanco sobre celeste, beige o amarillo (menos de 1,9). Botón principal en rojo, uno por pantalla. Detalle: `DESIGN.md` y `diseno.md`.
 
 ## Calendario
 
 Día 1: base, accesos, catálogo, caja y cierre de venta. Día 2: pago, facturas, inventario, panel, sitio público, Vibe Pack y la puerta de admisión (hora 40). Día 3: los 9 extras en orden, pruebas, README y video. Código congelado en la hora 60.
 
-El Vibe Pack está completo (guía visual, logo SVG y fuente): los organizadores no enviarán más. No hay animación oficial, así que elegimos una: **bola que cae a la copa** (resorte de 400 ms) al agregar un producto y en "Arma tu copa", con alternativa sin movimiento. Va como componente propio desde el día 1. Las bases hablan de 3 colores y la guía trae 7: usamos los 7 de la guía, que es lo recibido.
+El Vibe Pack está completo (guía visual, logo SVG y fuente): no existe stream de inauguración ni se espera nada más de los organizadores. No hay animación oficial, así que elegimos una: **bola que cae a la copa** (resorte de 400 ms) al agregar un producto y en "Arma tu copa", con alternativa sin movimiento. El constructor ("Arma tu copa") se verá en 3D o con imágenes, aún por decidir. Va como componente propio desde el día 1. Las bases hablan de 3 colores y la guía trae 7: usamos los 7 de la guía, que es lo recibido.
 
 ## Quién hace qué
 

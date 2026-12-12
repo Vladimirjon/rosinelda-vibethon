@@ -43,7 +43,7 @@ Solo en 2 o 3 etiquetas pequeñas sobre fotos. Con respaldo sólido (`@supports 
 ## Movimiento: el momento memorable
 
 Una sola idea fuerte y todo lo demás quieto.
-1. Constructor en 3D real (Three.js, WebGL): copa de vidrio con refracción, bolas de helado con textura rugosa y volumen, caída con física (gravedad, rebote, aplastamiento y estiramiento), polvo de escarcha al aterrizar, sombra de contacto, cámara que se inclina con el puntero o el giroscopio, toppings (fresa, sirope que chorrea, granillo). El precio cambia con un contador de dígitos.
+1. Animación decidida: la bola que cae a la copa (caída con rebote/resorte al agregar un producto o armar la copa). El constructor se verá en 3D (Three.js, WebGL) o con imágenes, aún por decidir. Si se implementa en 3D: copa de vidrio con refracción, bolas de helado con textura rugosa y volumen, caída con física (gravedad, rebote, aplastamiento y estiramiento), polvo de escarcha al aterrizar, sombra de contacto, cámara que se inclina con el puntero o el giroscopio, toppings (fresa, sirope que chorrea, granillo). El precio cambia con un contador de dígitos.
 2. Portada: capas de fruta con parallax y flotación lenta; el título entra una sola vez.
 3. Retroalimentación: todo toque responde en 100 ms o menos; transiciones de 150 a 400 ms.
 4. Respaldo obligatorio: sin WebGL, con movimiento reducido, con poca memoria (menos de 4 GB) o con batería baja se muestra una foto real de la copa y la selección cambia con una transición suave. Nunca una pantalla vacía.
