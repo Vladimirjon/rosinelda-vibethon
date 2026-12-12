@@ -22,14 +22,16 @@ Un solo proyecto desplegado en Vercel: pantallas y rutas del servidor en Next.js
 
 | Parte | Tecnología | Versión |
 |---|---|---|
-| Framework | Next.js (App Router) con TypeScript | se fija en el issue I-00 |
-| Estilos | Tailwind CSS y shadcn/ui | se fija en el issue I-00 |
-| Base de datos | Turso (libSQL) con Drizzle ORM | se fija en el issue I-00 |
-| Imágenes | Vercel Blob | servicio gestionado |
-| Validación y pruebas | zod y Vitest | se fija en el issue I-00 |
-| Gestor de paquetes | pnpm | se fija en el issue I-00 |
+| Entorno | Node.js y pnpm | 22.23.1 (rama 22), 12.3.4 |
+| Framework | Next.js (App Router), @next/env, React y React DOM | 16.5.1, 16.5.1, 19.3.1, 19.3.1 |
+| Tipos | TypeScript, @types/node, @types/react y @types/react-dom | 5.9.3, 22.20.5, 19.3.0, 19.3.0 |
+| Estilos | Tailwind CSS, @tailwindcss/postcss y PostCSS | 4.3.5, 4.3.5, 8.5.23 |
+| Base de datos | Turso con @libsql/client, Drizzle ORM y Drizzle Kit | 0.18.0, 0.45.4, 0.31.11 |
+| Validación, pruebas y formato | Zod, Vitest y Biome | 4.6.7, 5.1.2, 2.6.10 |
+| Imágenes e iconos | Vercel Blob y Lucide | pendientes |
 | Tipografía | Young Serif y Source Sans 3 (licencia OFL) | alojadas en el proyecto |
-| Íconos | Lucide (licencia ISC) | alojados en el proyecto |
+
+Las versiones de los paquetes provienen del [registro de npm](https://registry.npmjs.org/) y de su caché local. Node.js y pnpm corresponden a las versiones de la máquina.
 
 ## Mapa de la base de datos
 
@@ -58,7 +60,20 @@ Cómo se trabajó con ellas: cada tarea tiene un issue con su "Terminado cuando"
 
 ## Cómo probar
 
-Pendiente hasta terminar los issues I-00 a I-03. Aquí irán los comandos de instalación, el seed y las pruebas, y la URL de producción.
+Con Node.js 22 y pnpm 12.3.4, ejecuta:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm dev
+```
+
+Abre [la página principal](http://localhost:3000/) y [la ruta de salud](http://localhost:3000/api/salud). En desarrollo, la ruta usa `local.db` si no configuras Turso y devuelve `{"ok":true}` si la consulta funciona. Para usar Turso, copia `.env.example` a `.env.local` y completa las variables de la base de datos.
+
+Los comandos de migración son `pnpm db:generate` y `pnpm db:migrate`. El esquema y los datos de demostración llegan en los siguientes issues. shadcn/ui queda pendiente hasta que se necesite un componente.
 
 ## Credenciales de demostración
 
