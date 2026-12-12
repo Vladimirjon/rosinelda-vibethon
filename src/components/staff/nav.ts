@@ -2,7 +2,11 @@ import type { users } from "../../server/db/schema";
 
 export type StaffRole = (typeof users.$inferSelect)["role"];
 export type StaffArea = "/caja" | "/facturas" | "/cocina" | "/admin";
-type AdminPath = "/admin" | "/admin/catalogo" | "/admin/inventario";
+type AdminPath =
+  | "/admin"
+  | "/admin/catalogo"
+  | "/admin/inventario"
+  | "/admin/sitio";
 export type StaffPath = StaffArea | AdminPath;
 
 const destinations: ReadonlyArray<{
@@ -20,6 +24,7 @@ const destinations: ReadonlyArray<{
       { href: "/admin", label: "Panel" },
       { href: "/admin/catalogo", label: "Catálogo" },
       { href: "/admin/inventario", label: "Inventario" },
+      { href: "/admin/sitio", label: "Sitio" },
     ],
   },
 ];

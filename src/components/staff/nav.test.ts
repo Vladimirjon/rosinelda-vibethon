@@ -22,6 +22,7 @@ describe("navFor", () => {
           { href: "/admin", label: "Panel" },
           { href: "/admin/catalogo", label: "Catálogo" },
           { href: "/admin/inventario", label: "Inventario" },
+          { href: "/admin/sitio", label: "Sitio" },
         ],
       },
     ]);
