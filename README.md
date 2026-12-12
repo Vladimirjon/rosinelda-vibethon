@@ -6,7 +6,20 @@ Dos funciones en una sola aplicación responsive:
 - **Gestión:** vender, cobrar (pago simulado), facturar y controlar el inventario, con acceso por rol (administrador y cajero).
 - **Promoción:** un sitio público con la carta, las promociones y los datos de contacto, que se actualiza desde el panel.
 
-**Estado:** en desarrollo. Este README se completa con cada issue; lo pendiente está marcado.
+**Producción:** https://rosinelda-vibethon-topaz.vercel.app (Vercel despliega desde `main`).
+
+## Qué hace
+
+| Módulo | Dónde |
+|---|---|
+| Catálogo | `/admin/catalogo` |
+| Punto de venta, con descuentos y armado de helado | `/caja` |
+| Pago simulado: efectivo, tarjeta de prueba y transferencia | `/caja`, al cobrar |
+| Facturas: consultar, imprimir y anular | `/facturas` |
+| Inventario, recetas e historial | `/admin/inventario` |
+| Panel de ventas y reposición | `/admin` |
+| Acceso por rol (administrador y cajero) | `/ingresar` |
+| Sitio público y su panel | `/` y `/admin/sitio` |
 
 ## Regla central
 
@@ -28,7 +41,7 @@ Un solo proyecto desplegado en Vercel: pantallas y rutas del servidor en Next.js
 | Estilos | Tailwind CSS, @tailwindcss/postcss y PostCSS | 4.3.5, 4.3.5, 8.5.23 |
 | Base de datos | Turso con @libsql/client, Drizzle ORM y Drizzle Kit | 0.18.0, 0.45.4, 0.31.11 |
 | Validación, pruebas y formato | Zod, Vitest y Biome | 4.6.7, 5.1.2, 2.6.10 |
-| Imágenes e iconos | Vercel Blob y Lucide | pendientes |
+| Imágenes e iconos | Vercel Blob (@vercel/blob) y Lucide (lucide-react) | 2.9.0, 1.90.0 |
 | Tipografía | Young Serif y Source Sans 3 (licencia OFL) | alojadas en el proyecto |
 
 Las versiones de los paquetes provienen del [registro de npm](https://registry.npmjs.org/) y de su caché local. Node.js y pnpm corresponden a las versiones de la máquina.
@@ -36,6 +49,32 @@ Las versiones de los paquetes provienen del [registro de npm](https://registry.n
 ## Mapa de la base de datos
 
 16 tablas, diseñadas y auditadas antes de programar ([docs/datos.md](docs/datos.md)):
+
+```mermaid
+erDiagram
+  users ||--o{ sessions : abre
+  categories ||--o{ products : agrupa
+  products ||--o{ recipe_items : lleva
+  supplies ||--o{ recipe_items : consume
+  supplies ||--o{ stock_movements : registra
+  users ||--o{ orders : atiende
+  customers |o--o{ orders : compra
+  orders ||--|{ order_items : contiene
+  products ||--o{ order_items : se_vende
+  order_items ||--o{ order_item_options : lleva
+  orders ||--o{ payments : intenta
+  orders ||--o| invoices : genera
+  payments ||--o| invoices : respalda
+  orders |o--o{ stock_movements : descuenta
+  products |o--o| settings : premio
+  invoice_counter {
+    int last_number
+  }
+  promotions {
+    text title
+    bool active
+  }
+```
 
 | Dominio | Tablas |
 |---|---|
@@ -73,7 +112,7 @@ pnpm dev
 
 Abre [la página principal](http://localhost:3000/) y [la ruta de salud](http://localhost:3000/api/salud). En desarrollo, la ruta usa `local.db` si no configuras Turso y devuelve `{"ok":true}` si la consulta funciona. Para usar Turso, copia `.env.example` a `.env.local` y completa las variables de la base de datos.
 
-Los comandos de migración son `pnpm db:generate` y `pnpm db:migrate`. shadcn/ui queda pendiente hasta que se necesite un componente.
+Los comandos de migración son `pnpm db:generate` y `pnpm db:migrate`.
 
 ## Credenciales de demostración
 
@@ -95,8 +134,8 @@ Para subir las fotos reales optimizadas (archivos `<slug>.webp`) a Vercel Blob, 
 
 ## Datos y simulaciones
 
-Pagos, facturas, clientes y precios son de demostración: sin pasarela real, sin conexión con el SRI y sin datos reales de personas ni tarjetas. Los precios del prototipo son de referencia de mercado, no de Rosinelda.
+Pagos, facturas, clientes y precios son de demostración: sin pasarela real, sin conexión con el SRI y sin datos reales de personas ni tarjetas. Los precios de la carta son de demostración, sin confirmar con el local.
 
 ## Licencias de terceros
 
-Young Serif y Source Sans 3 (SIL OFL 1.1), Lucide (ISC), Three.js (MIT, si se elige el constructor en 3D). Myriad Pro, la fuente oficial de la marca, es comercial y no se incluye. El logo, las fotos y los textos de marca pertenecen a La Rosinelda.
+Young Serif y Source Sans 3 (SIL OFL 1.1), Lucide (ISC). Myriad Pro, la fuente oficial de la marca, es comercial y no se incluye. El logo, las fotos y los textos de marca pertenecen a La Rosinelda.
