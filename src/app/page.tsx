@@ -267,7 +267,9 @@ export default async function Home() {
                 <h2 className="text-xl font-semibold" id="sabores">
                   Sabores
                 </h2>
-                <FlavorCup flavors={flavors} />
+                <FlavorCup
+                  flavors={flavors.map(({ id, name }) => ({ id, name }))}
+                />
               </div>
               <div className="min-w-0">
                 <h2 className="text-xl font-semibold">Arma tu helado</h2>
