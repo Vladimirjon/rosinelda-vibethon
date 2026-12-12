@@ -3,7 +3,8 @@ import { getDatabase } from "../../../server/db/client";
 
 export async function GET() {
   try {
-    await getDatabase().get(sql`select 1`);
+    const database = await getDatabase();
+    await database.get(sql`select 1`);
     return Response.json({ ok: true });
   } catch {
     return Response.json({ ok: false }, { status: 500 });
