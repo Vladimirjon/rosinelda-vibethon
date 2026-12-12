@@ -23,6 +23,9 @@ import type {
   SupplyFormState,
 } from "../../../server/inventory/meta";
 
+const SAVE_FAILED =
+  "No se pudo guardar. Revisa la conexión e intenta de nuevo.";
+
 function revalidateInventoryRoutes(supplyId?: number) {
   revalidatePath("/admin/inventario");
   revalidatePath("/admin/inventario/recetas");
@@ -50,7 +53,10 @@ export async function createSupplyAction(
     };
   }
 
-  const created = await createSupplyRecord(validation.data);
+  const created = await createSupplyRecord(validation.data).catch(() => null);
+  if (!created) {
+    return { status: "error", message: SAVE_FAILED, fieldErrors: {}, values };
+  }
   if (!created.ok) {
     return {
       status: "error",
@@ -90,7 +96,12 @@ export async function updateSupplyAction(
     };
   }
 
-  const updated = await updateSupplyRecord(supplyId, validation.data);
+  const updated = await updateSupplyRecord(supplyId, validation.data).catch(
+    () => null,
+  );
+  if (!updated) {
+    return { status: "error", message: SAVE_FAILED, fieldErrors: {}, values };
+  }
   if (!updated.ok) {
     if (updated.reason === "not-found") {
       return {
@@ -160,12 +171,16 @@ export async function registerReceiptAction(
     supplyId,
     qty: validation.qty,
     actorId: user.id,
-  });
+  }).catch(() => null);
 
-  if (!result.ok) {
+  if (!result?.ok) {
     return {
       status: "error",
-      message: "No se encontró el insumo para registrar el ingreso.",
+      message: !result
+        ? SAVE_FAILED
+        : result.reason === "over-limit"
+          ? "La existencia no puede pasar de 10 000 000."
+          : "No se encontró el insumo para registrar el ingreso.",
       fieldErrors: {},
       qty: rawQty,
     };

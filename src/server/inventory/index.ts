@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { ProductKind } from "../catalog/meta";
 import { getDatabase } from "../db/client";
@@ -426,18 +426,31 @@ export async function registerSupplyReceipt(
   db?: Database,
 ): Promise<
   | { ok: true; supplyId: number; stockQty: number; movementId: number }
-  | { ok: false; reason: "not-found" }
+  | { ok: false; reason: "not-found" | "over-limit" }
 > {
   const database = db ?? (await getDatabase());
   return database.transaction(async (tx) => {
     const [updated] = await tx
       .update(supplies)
       .set({ stockQty: sql`${supplies.stockQty} + ${input.qty}` })
-      .where(eq(supplies.id, input.supplyId))
+      // El tope va en el mismo UPDATE: dos ingresos simultáneos no lo superan.
+      .where(
+        and(
+          eq(supplies.id, input.supplyId),
+          lte(supplies.stockQty, MAX_STOCK_QTY - input.qty),
+        ),
+      )
       .returning({ id: supplies.id, stockQty: supplies.stockQty });
 
     if (!updated) {
-      return { ok: false as const, reason: "not-found" as const };
+      const [existing] = await tx
+        .select({ id: supplies.id })
+        .from(supplies)
+        .where(eq(supplies.id, input.supplyId));
+      return {
+        ok: false as const,
+        reason: existing ? ("over-limit" as const) : ("not-found" as const),
+      };
     }
 
     const [movement] = await tx

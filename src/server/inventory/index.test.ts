@@ -243,6 +243,28 @@ test.each(["", "0", "-5", "12.5", "12,5", "abc"])(
   },
 );
 
+test("no deja que un ingreso pase del tope de existencia", async () => {
+  await loginAs("admin");
+  const [supply] = await db
+    .insert(supplies)
+    .values({ name: "Tope", unit: "G", stockQty: 9_999_999, minQty: 0 })
+    .returning();
+
+  const result = await registerReceiptAction(
+    supply.id,
+    idleReceiptState,
+    makeFormData({ qty: "2" }),
+  );
+
+  expect(result.message).toBe("La existencia no puede pasar de 10 000 000.");
+  const [stored] = await db
+    .select()
+    .from(supplies)
+    .where(eq(supplies.id, supply.id));
+  expect(stored.stockQty).toBe(9_999_999);
+  expect(await db.$count(stockMovements)).toBe(0);
+});
+
 test("ordena primero los insumos con stock bajo y calcula la reposición", async () => {
   await loginAs("admin");
 
