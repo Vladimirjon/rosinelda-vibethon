@@ -1,0 +1,882 @@
+"use client";
+
+import {
+  AlertCircle,
+  ArrowLeftRight,
+  Banknote,
+  CheckCircle2,
+  CreditCard,
+  RefreshCw,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "../../components/ui/button";
+import { Field, fieldDescribedBy, Input } from "../../components/ui/field";
+import { formatUsd, formatUsdInput, parseUsdToCents } from "../../server/money";
+import {
+  type ClientCloseSaleInput,
+  type ClientPaymentInput,
+  type CloseSaleActionResult,
+  closeSaleAction,
+  type QuoteData,
+} from "./actions";
+import {
+  type CartEntry,
+  computeCashChange,
+  createUuid,
+  formatVatPercent,
+  type PaymentMethod,
+  type TestCardOption,
+  toCartLines,
+} from "./cart";
+
+type PendingAttempt = {
+  orderId: string;
+  request: ClientCloseSaleInput;
+};
+
+type PanelFeedback =
+  | { kind: "rejected"; message: string }
+  | { kind: "insufficient_stock"; supplies: string[] }
+  | { kind: "price_changed"; message: string }
+  | { kind: "already_invoiced"; folio: number }
+  | { kind: "conflict"; message: string }
+  | { kind: "pending_confirmation"; message: string }
+  | {
+      kind: "validation";
+      message: string;
+      field?: "receivedCents" | "reference";
+    };
+
+type ApprovedReceipt = {
+  folio: number;
+  totalCents: number;
+  changeCents: number;
+};
+
+const QUICK_BILLS = [
+  { label: "$5", cents: 500 },
+  { label: "$10", cents: 1000 },
+  { label: "$20", cents: 2000 },
+] as const;
+
+export function PaymentDialog({
+  open,
+  orderId,
+  entries,
+  quote,
+  onClose,
+  onNewSale,
+  onPriceChanged,
+  onStaleOrder,
+}: {
+  open: boolean;
+  orderId: string;
+  entries: readonly CartEntry[];
+  quote: QuoteData | null;
+  onClose: () => void;
+  onNewSale: () => void;
+  onPriceChanged: () => Promise<QuoteData | null>;
+  onStaleOrder: () => Promise<string>;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const submittingRef = useRef(false);
+  const keepFeedbackOrderRef = useRef<string | null>(null);
+  const [method, setMethod] = useState<PaymentMethod>("CASH");
+  const [cashText, setCashText] = useState("");
+  const [testCard, setTestCard] = useState<TestCardOption>("APPROVE");
+  const [transferRef, setTransferRef] = useState("");
+  const [transferTouched, setTransferTouched] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<PanelFeedback | null>(null);
+  const [receipt, setReceipt] = useState<ApprovedReceipt | null>(null);
+  const [pendingAttempt, setPendingAttempt] = useState<PendingAttempt | null>(
+    null,
+  );
+
+  // Sincroniza apertura y cierre con showModal para foco atrapado y Escape nativo.
+  useEffect(() => {
+    const el = dialogRef.current;
+    if (!el) return;
+    if (open) {
+      if (!el.open) el.showModal();
+    } else if (el.open) {
+      el.close();
+    }
+  }, [open]);
+
+  // Si cambia el carrito (orderId nuevo), reinicia el intento pendiente y avisos previos.
+  useEffect(() => {
+    setPendingAttempt((prev) =>
+      prev && prev.orderId === orderId ? prev : null,
+    );
+    setReceipt(null);
+    if (keepFeedbackOrderRef.current === orderId) {
+      keepFeedbackOrderRef.current = null;
+      return;
+    }
+    setFeedback(null);
+    setCashText("");
+    setTransferTouched(false);
+  }, [orderId]);
+
+  useEffect(() => {
+    if (open && quote && !cashText && !receipt) {
+      setCashText(formatUsdInput(quote.totalCents));
+    }
+  }, [open, quote, cashText, receipt]);
+
+  const totalCents = quote?.totalCents ?? 0;
+  const parsedCashCents = parseUsdToCents(cashText);
+  const cashChangeCents = computeCashChange(totalCents, parsedCashCents);
+  const cashMissingCents =
+    parsedCashCents !== null && parsedCashCents < totalCents
+      ? totalCents - parsedCashCents
+      : null;
+
+  const trimmedTransferRef = transferRef.trim();
+  const transferClientError =
+    method === "TRANSFER" && transferTouched && trimmedTransferRef.length === 0
+      ? "Falta la referencia de la transferencia. Cópiala del comprobante del cliente."
+      : undefined;
+
+  const fieldErrorCash =
+    feedback?.kind === "validation" && feedback.field === "receivedCents"
+      ? feedback.message
+      : undefined;
+  const fieldErrorTransfer =
+    feedback?.kind === "validation" && feedback.field === "reference"
+      ? feedback.message
+      : transferClientError;
+
+  const isPendingConfirmation =
+    feedback?.kind === "pending_confirmation" && pendingAttempt !== null;
+  const isAlreadyInvoiced = feedback?.kind === "already_invoiced";
+  // Mientras no se sepa si el cobro quedó guardado, no se puede salir ni cambiarlo:
+  // editar el pedido crearía otro y permitiría cobrar dos veces.
+  const locked = submitting || isPendingConfirmation;
+
+  const canSubmit =
+    !submitting &&
+    quote !== null &&
+    entries.length > 0 &&
+    !receipt &&
+    !isPendingConfirmation &&
+    !isAlreadyInvoiced &&
+    (method !== "CASH" || cashChangeCents !== null);
+
+  function selectMethod(nextMethod: PaymentMethod) {
+    if (locked) return;
+    setMethod(nextMethod);
+    setTransferTouched(false);
+    setPendingAttempt(null);
+    if (feedback?.kind === "validation") setFeedback(null);
+    if (nextMethod === "CASH" && quote && !cashText) {
+      setCashText(formatUsdInput(quote.totalCents));
+    }
+  }
+
+  function buildPaymentInput(): ClientPaymentInput | null {
+    if (method === "CASH") {
+      if (parsedCashCents === null || parsedCashCents < totalCents) {
+        return null;
+      }
+      return { method: "CASH", receivedCents: parsedCashCents };
+    }
+    if (method === "CARD") {
+      return { method: "CARD", testCard };
+    }
+    if (!trimmedTransferRef) {
+      setTransferTouched(true);
+      setFeedback({
+        kind: "validation",
+        field: "reference",
+        message:
+          "Falta la referencia de la transferencia. Cópiala del comprobante del cliente.",
+      });
+      return null;
+    }
+    return { method: "TRANSFER", reference: trimmedTransferRef };
+  }
+
+  async function processResult(
+    result: CloseSaleActionResult,
+    request: ClientCloseSaleInput,
+  ) {
+    if (result.status === "approved") {
+      setPendingAttempt(null);
+      setFeedback(null);
+      setReceipt({
+        folio: result.folio,
+        totalCents: result.totalCents,
+        changeCents: result.changeCents,
+      });
+      return;
+    }
+
+    if (result.status === "rejected") {
+      setPendingAttempt(null);
+      setFeedback({ kind: "rejected", message: result.reason });
+      return;
+    }
+
+    if (result.status === "insufficient_stock") {
+      setPendingAttempt(null);
+      setFeedback({ kind: "insufficient_stock", supplies: result.supplies });
+      return;
+    }
+
+    if (result.status === "conflict") {
+      setPendingAttempt(null);
+      if (result.reason === "price_changed") {
+        const refreshed = await onPriceChanged();
+        if (refreshed) {
+          setFeedback({
+            kind: "price_changed",
+            message: `Un precio cambió en el catálogo. El nuevo total es ${formatUsd(refreshed.totalCents)}. Revísalo antes de cobrar.`,
+          });
+        } else {
+          setFeedback({
+            kind: "conflict",
+            message:
+              "Un producto del pedido cambió o ya no está disponible. Revisa el pedido.",
+          });
+        }
+        return;
+      }
+      if (result.reason === "already_invoiced" && result.folio !== undefined) {
+        setFeedback({ kind: "already_invoiced", folio: result.folio });
+        return;
+      }
+      if (result.reason === "stale_revision") {
+        const nextOrderId = await onStaleOrder();
+        keepFeedbackOrderRef.current = nextOrderId;
+        setFeedback({
+          kind: "conflict",
+          message:
+            "El pedido se actualizó. Revisa el total e intenta cobrar de nuevo.",
+        });
+        return;
+      }
+      if (result.reason === "key_reused") {
+        setFeedback({
+          kind: "conflict",
+          message:
+            result.folio !== undefined
+              ? `Este intento ya se registró en la factura #${result.folio}.`
+              : "Este intento de cobro ya se usó con otros datos. Intenta de nuevo.",
+        });
+        return;
+      }
+      setFeedback({
+        kind: "conflict",
+        message: "El cliente seleccionado no está disponible.",
+      });
+      return;
+    }
+
+    if (result.status === "pending_confirmation") {
+      setPendingAttempt({ orderId: request.orderId, request });
+      setFeedback({ kind: "pending_confirmation", message: result.message });
+      return;
+    }
+
+    if (result.status === "validation_error") {
+      setPendingAttempt(null);
+      setFeedback({
+        kind: "validation",
+        field: result.field,
+        message: result.message,
+      });
+      return;
+    }
+
+    // Error inesperado: conserva attemptId para consultar de nuevo sin duplicar cobro.
+    setPendingAttempt({ orderId: request.orderId, request });
+    setFeedback({ kind: "pending_confirmation", message: result.message });
+  }
+
+  async function sendSale(request: ClientCloseSaleInput) {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+
+    try {
+      const result = await closeSaleAction(request);
+      await processResult(result, request);
+    } catch {
+      // Sin respuesta de red: se conserva el mismo attemptId para consultar de nuevo.
+      setPendingAttempt({ orderId: request.orderId, request });
+      setFeedback({
+        kind: "pending_confirmation",
+        message:
+          "No se recibió respuesta del servidor. Consulta de nuevo antes de intentar otro pago.",
+      });
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  function handleSubmit() {
+    if (!quote || entries.length === 0 || submittingRef.current) return;
+    const payment = buildPaymentInput();
+    if (!payment) return;
+
+    const request: ClientCloseSaleInput = {
+      orderId,
+      revision: 0,
+      attemptId: createUuid(),
+      lines: toCartLines(entries),
+      quoteHash: quote.quoteHash,
+      payment,
+    };
+    setPendingAttempt({ orderId, request });
+    void sendSale(request);
+  }
+
+  function handleRetryPending() {
+    if (!pendingAttempt || submittingRef.current) return;
+    void sendSale(pendingAttempt.request);
+  }
+
+  function handleDismiss() {
+    if (locked) return;
+    if (receipt || isAlreadyInvoiced) {
+      setCashText("");
+      setTransferRef("");
+      setMethod("CASH");
+      setTestCard("APPROVE");
+      onNewSale();
+      return;
+    }
+    onClose();
+  }
+
+  function handleFinishNewSale() {
+    setCashText("");
+    setTransferRef("");
+    setMethod("CASH");
+    setTestCard("APPROVE");
+    setReceipt(null);
+    setFeedback(null);
+    setPendingAttempt(null);
+    onNewSale();
+  }
+
+  return (
+    <dialog
+      aria-labelledby="payment-dialog-title"
+      className="m-auto hidden max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-lg flex-col overflow-hidden rounded-2xl border border-beige bg-blanco p-0 text-marron backdrop:bg-marron/50 open:flex"
+      onCancel={(event) => {
+        event.preventDefault();
+        handleDismiss();
+      }}
+      // Un segundo Escape cierra el diálogo aunque se cancele el primero.
+      onClose={() => {
+        if (open && locked) dialogRef.current?.showModal();
+      }}
+      ref={dialogRef}
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-beige bg-amarillo px-5 py-4">
+        <h2
+          className="font-serif text-[26px] leading-tight text-marron"
+          id="payment-dialog-title"
+        >
+          {receipt ? "Venta aprobada" : "Cobrar venta"}
+        </h2>
+        <button
+          aria-label="Cerrar pantalla de pago"
+          className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg text-marron hover:bg-blanco/50 disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={locked}
+          onClick={handleDismiss}
+          type="button"
+        >
+          <X aria-hidden="true" size={22} />
+        </button>
+      </div>
+
+      {receipt ? (
+        <div className="grid gap-6 overflow-y-auto px-5 py-6">
+          <div className="flex items-start gap-3 rounded-xl bg-celeste p-4 text-marron">
+            <CheckCircle2
+              aria-hidden="true"
+              className="mt-0.5 shrink-0"
+              size={24}
+            />
+            <div>
+              <p className="text-[18px] font-bold">Cobro registrado</p>
+              <p className="text-[15px]">
+                La factura se emitió y el inventario se actualizó.
+              </p>
+            </div>
+          </div>
+
+          <dl className="grid gap-3 border-y border-beige py-4 text-[17px]">
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-marron-claro">Folio</dt>
+              <dd className="font-serif text-[28px] leading-none text-marron tabular-nums">
+                #{receipt.folio}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-marron-claro">Total cobrado</dt>
+              <dd className="text-[22px] font-bold text-marron tabular-nums">
+                {formatUsd(receipt.totalCents)}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <dt className="text-marron-claro">Vuelto</dt>
+              <dd className="text-[22px] font-bold text-marron tabular-nums">
+                {formatUsd(receipt.changeCents)}
+              </dd>
+            </div>
+          </dl>
+
+          <Button
+            className="w-full text-[18px]"
+            onClick={handleFinishNewSale}
+            variant="primary"
+          >
+            Nueva venta
+          </Button>
+        </div>
+      ) : (
+        <div className="grid gap-5 overflow-y-auto px-5 py-5">
+          {quote && (
+            <div className="grid gap-1 border-b border-beige pb-4">
+              <p className="text-[14px] font-semibold text-marron-claro">
+                Total a cobrar
+              </p>
+              <p className="font-serif text-[40px] leading-none text-marron tabular-nums">
+                {formatUsd(quote.totalCents)}
+              </p>
+              <p className="text-[15px] text-marron-claro tabular-nums">
+                Subtotal {formatUsd(quote.subtotalCents)}, IVA (
+                {formatVatPercent(quote.vatBps)}) {formatUsd(quote.vatCents)}
+              </p>
+            </div>
+          )}
+
+          {feedback?.kind === "rejected" && (
+            <div
+              className="grid gap-3 rounded-xl border-2 border-marron bg-amarillo p-4 text-marron"
+              role="alert"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0"
+                  size={20}
+                />
+                <div className="grid gap-1">
+                  <p className="text-[16px] font-bold">Pago rechazado</p>
+                  <p className="text-[15px]">
+                    {feedback.message} El pedido se conserva. Elige otro medio o
+                    intenta de nuevo.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  className="px-3 text-[15px]"
+                  onClick={() => selectMethod("CASH")}
+                  variant="secondary"
+                >
+                  Cobrar en efectivo
+                </Button>
+                <Button
+                  className="px-3 text-[15px]"
+                  onClick={() => selectMethod("TRANSFER")}
+                  variant="secondary"
+                >
+                  Cobrar por transferencia
+                </Button>
+                <Button
+                  className="px-3 text-[15px]"
+                  onClick={() => {
+                    selectMethod("CARD");
+                    setTestCard("APPROVE");
+                  }}
+                  variant="secondary"
+                >
+                  Tarjeta que aprueba
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {feedback?.kind === "insufficient_stock" && (
+            <div
+              className="grid gap-3 rounded-xl border-2 border-marron bg-amarillo p-4 text-marron"
+              role="alert"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0"
+                  size={20}
+                />
+                <div className="grid gap-1">
+                  <p className="text-[16px] font-bold">Stock insuficiente</p>
+                  <p className="text-[15px]">
+                    Faltan insumos para cerrar esta venta:{" "}
+                    {feedback.supplies.join(", ")}.
+                  </p>
+                </div>
+              </div>
+              <div>
+                <Button onClick={onClose} variant="secondary">
+                  Volver al pedido
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {feedback?.kind === "price_changed" && (
+            <div
+              className="flex items-start gap-2.5 rounded-xl border-2 border-marron bg-amarillo p-4 text-[15px] font-semibold text-marron"
+              role="alert"
+            >
+              <AlertCircle
+                aria-hidden="true"
+                className="mt-0.5 shrink-0"
+                size={20}
+              />
+              <p>{feedback.message}</p>
+            </div>
+          )}
+
+          {feedback?.kind === "already_invoiced" && (
+            <div
+              className="grid gap-3 rounded-xl border-2 border-marron bg-celeste p-4 text-marron"
+              role="alert"
+            >
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0"
+                  size={20}
+                />
+                <div className="grid gap-1">
+                  <p className="text-[16px] font-bold">Pedido ya facturado</p>
+                  <p className="text-[15px] tabular-nums">
+                    Este pedido ya tiene la factura #{feedback.folio}.
+                  </p>
+                </div>
+              </div>
+              <div>
+                <Button onClick={handleFinishNewSale} variant="primary">
+                  Nueva venta
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {feedback?.kind === "conflict" && (
+            <div
+              className="flex items-start gap-2.5 rounded-xl border-2 border-marron bg-amarillo p-4 text-[15px] font-semibold text-marron"
+              role="alert"
+            >
+              <AlertCircle
+                aria-hidden="true"
+                className="mt-0.5 shrink-0"
+                size={20}
+              />
+              <p>{feedback.message}</p>
+            </div>
+          )}
+
+          {feedback?.kind === "validation" && !feedback.field && (
+            <div
+              className="flex items-start gap-2.5 rounded-xl bg-amarillo p-3.5 text-[15px] font-semibold text-marron"
+              role="alert"
+            >
+              <AlertCircle
+                aria-hidden="true"
+                className="mt-0.5 shrink-0"
+                size={20}
+              />
+              <p>{feedback.message}</p>
+            </div>
+          )}
+
+          {isPendingConfirmation && (
+            <div
+              className="grid gap-3 rounded-xl border-2 border-marron bg-amarillo p-4 text-marron"
+              role="alert"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0"
+                  size={20}
+                />
+                <div className="grid gap-1">
+                  <p className="text-[16px] font-bold">
+                    Confirmación pendiente
+                  </p>
+                  <p className="text-[15px]">{feedback.message}</p>
+                  <p className="text-[15px]">
+                    No cierres esta pantalla. Si sigue fallando, revisa Facturas
+                    antes de volver a cobrar.
+                  </p>
+                </div>
+              </div>
+              <div>
+                <Button
+                  className="w-full"
+                  disabled={submitting}
+                  onClick={handleRetryPending}
+                  variant="primary"
+                >
+                  <RefreshCw aria-hidden="true" size={18} />
+                  {submitting ? "Consultando..." : "Consultar de nuevo"}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {!isAlreadyInvoiced && !isPendingConfirmation && (
+            <>
+              <fieldset className="grid gap-2">
+                <legend className="mb-1 text-[16px] font-semibold text-marron">
+                  Medio de pago
+                </legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: "CASH", label: "Efectivo", Icon: Banknote },
+                      { id: "CARD", label: "Tarjeta", Icon: CreditCard },
+                      {
+                        id: "TRANSFER",
+                        label: "Transferencia",
+                        Icon: ArrowLeftRight,
+                      },
+                    ] as const
+                  ).map(({ id, label, Icon }) => {
+                    const active = method === id;
+                    return (
+                      <button
+                        aria-pressed={active}
+                        className={`flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-[14px] font-semibold transition-colors duration-150 motion-reduce:transition-none sm:text-[15px] ${
+                          active
+                            ? "border-2 border-marron bg-amarillo text-marron"
+                            : "border border-marron-claro bg-blanco text-marron hover:bg-beige"
+                        }`}
+                        disabled={submitting}
+                        key={id}
+                        onClick={() => selectMethod(id)}
+                        type="button"
+                      >
+                        <Icon aria-hidden="true" size={20} />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              {method === "CASH" && (
+                <div className="grid gap-4">
+                  <Field
+                    error={fieldErrorCash}
+                    htmlFor="cash-received"
+                    label="Efectivo recibido (USD)"
+                  >
+                    <Input
+                      aria-describedby={fieldDescribedBy("cash-received", {
+                        hasError: Boolean(fieldErrorCash),
+                      })}
+                      autoComplete="off"
+                      className="text-[20px] font-semibold tabular-nums"
+                      disabled={submitting}
+                      id="cash-received"
+                      inputMode="decimal"
+                      invalid={Boolean(fieldErrorCash)}
+                      onChange={(event) => {
+                        setCashText(event.target.value);
+                        setPendingAttempt(null);
+                        if (feedback?.kind === "validation") setFeedback(null);
+                      }}
+                      placeholder={
+                        quote ? formatUsdInput(quote.totalCents) : "0.00"
+                      }
+                      value={cashText}
+                    />
+                  </Field>
+
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <Button
+                      className="tabular-nums"
+                      disabled={submitting || !quote}
+                      onClick={() => {
+                        if (!quote) return;
+                        setCashText(formatUsdInput(quote.totalCents));
+                        setPendingAttempt(null);
+                      }}
+                      variant="secondary"
+                    >
+                      Exacto
+                    </Button>
+                    {QUICK_BILLS.map((bill) => (
+                      <Button
+                        className="tabular-nums"
+                        disabled={submitting}
+                        key={bill.cents}
+                        onClick={() => {
+                          setCashText(formatUsdInput(bill.cents));
+                          setPendingAttempt(null);
+                        }}
+                        variant="secondary"
+                      >
+                        {bill.label}
+                      </Button>
+                    ))}
+                  </div>
+
+                  <div
+                    aria-live="polite"
+                    className={`flex items-baseline justify-between gap-3 rounded-lg px-4 py-3 ${
+                      cashChangeCents !== null
+                        ? "bg-celeste text-marron"
+                        : "border border-beige bg-blanco text-marron"
+                    }`}
+                  >
+                    {cashChangeCents !== null ? (
+                      <>
+                        <span className="text-[16px] font-semibold">
+                          Vuelto
+                        </span>
+                        <span className="font-serif text-[26px] leading-none tabular-nums">
+                          {formatUsd(cashChangeCents)}
+                        </span>
+                      </>
+                    ) : cashMissingCents !== null ? (
+                      <>
+                        <span className="text-[15px] font-semibold">
+                          No alcanza el efectivo
+                        </span>
+                        <span className="text-[16px] font-bold tabular-nums">
+                          Faltan {formatUsd(cashMissingCents)}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-[15px] text-marron-claro">
+                        Ingresa el efectivo recibido para calcular el vuelto.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {method === "CARD" && (
+                <fieldset className="grid gap-2.5">
+                  <legend className="text-[16px] font-semibold text-marron">
+                    Resultado de prueba
+                  </legend>
+                  <p className="text-[14px] text-marron-claro">
+                    Simulación local para pruebas. No se solicitan datos de
+                    tarjeta.
+                  </p>
+                  <div className="grid gap-2">
+                    {(
+                      [
+                        {
+                          value: "APPROVE",
+                          label: "Tarjeta que aprueba",
+                          detail: "Cierra la venta y emite el folio.",
+                        },
+                        {
+                          value: "REJECT",
+                          label: "Tarjeta que rechaza",
+                          detail: "Registra el rechazo y conserva el pedido.",
+                        },
+                      ] as const
+                    ).map((option) => {
+                      const active = testCard === option.value;
+                      return (
+                        <button
+                          aria-pressed={active}
+                          className={`grid min-h-14 cursor-pointer gap-0.5 rounded-lg px-4 py-3 text-left transition-colors duration-150 motion-reduce:transition-none ${
+                            active
+                              ? "border-2 border-marron bg-amarillo text-marron"
+                              : "border border-marron-claro bg-blanco text-marron hover:bg-beige"
+                          }`}
+                          disabled={submitting}
+                          key={option.value}
+                          onClick={() => {
+                            setTestCard(option.value);
+                            setPendingAttempt(null);
+                          }}
+                          type="button"
+                        >
+                          <span className="text-[16px] font-semibold">
+                            {option.label}
+                          </span>
+                          <span className="text-[14px]">{option.detail}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
+
+              {method === "TRANSFER" && (
+                <Field
+                  error={fieldErrorTransfer}
+                  hint="Dato de prueba obligatorio, hasta 64 caracteres."
+                  htmlFor="transfer-ref"
+                  label="Referencia de transferencia"
+                >
+                  <Input
+                    aria-describedby={fieldDescribedBy("transfer-ref", {
+                      hasHint: true,
+                      hasError: Boolean(fieldErrorTransfer),
+                    })}
+                    autoComplete="off"
+                    disabled={submitting}
+                    id="transfer-ref"
+                    invalid={Boolean(fieldErrorTransfer)}
+                    maxLength={64}
+                    onBlur={() => setTransferTouched(true)}
+                    onChange={(event) => {
+                      setTransferRef(event.target.value);
+                      setPendingAttempt(null);
+                      if (feedback?.kind === "validation") setFeedback(null);
+                    }}
+                    placeholder="Ejemplo: DEMO-1234"
+                    required
+                    value={transferRef}
+                  />
+                </Field>
+              )}
+
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                <Button
+                  disabled={locked}
+                  onClick={handleDismiss}
+                  variant="secondary"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  className="flex-1 text-[18px] tabular-nums sm:flex-none"
+                  disabled={!canSubmit}
+                  onClick={handleSubmit}
+                  variant="primary"
+                >
+                  {submitting
+                    ? "Procesando..."
+                    : quote
+                      ? `Cobrar ${formatUsd(quote.totalCents)}`
+                      : "Cobrar"}
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </dialog>
+  );
+}
