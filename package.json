@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsx --env-file-if-exists=.env.local src/server/db/run-seed.ts"
   },
   "dependencies": {
     "@libsql/client": "0.18.0",
@@ -33,6 +34,7 @@
     "drizzle-kit": "0.31.11",
     "postcss": "8.5.23",
     "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
   }
