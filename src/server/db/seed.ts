@@ -261,14 +261,14 @@ const catalog = [
 
 const demoPromotions = [
   {
-    title: "Sabores de demostración",
-    body: "Prueba el catálogo de ejemplo con mora, naranjilla y guanábana.",
+    title: "Fruta natural y de paila",
+    body: "Mora, naranjilla, guanábana y tomate de árbol, en cono o copa.",
     imageUrl: fallbackImageUrl,
     active: true,
   },
   {
-    title: "Favoritos de demostración",
-    body: "Explora la Copa Frisky y la ensalada de frutas del catálogo de ejemplo.",
+    title: "Arma tu helado",
+    body: "Elige el cono o la copa, tus sabores y los toppings.",
     imageUrl: fallbackImageUrl,
     active: true,
   },

@@ -22,6 +22,7 @@ export const readSite = cache(async () => {
         name: settings.shopName,
         about: settings.about,
         contactText: settings.contactText,
+        rewardProductId: settings.rewardProductId,
       })
       .from(settings)
       .where(eq(settings.id, 1))
@@ -63,6 +64,10 @@ export const readSite = cache(async () => {
     imageUrl: row.imageUrl.startsWith("https://") ? row.imageUrl : null,
   }));
   const simple = all.filter((row) => row.kind === "SIMPLE");
+  // La portada abre con la categoría del helado de premio (las copas),
+  // no con lo más caro de la carta.
+  const house = all.find((row) => row.id === shop.rewardProductId)?.category;
+  const rank = (row: (typeof all)[number]) => Number(row.category === house);
   const menu = new Map<string, SiteProduct[]>();
   for (const row of simple) {
     menu.set(row.category, [...(menu.get(row.category) ?? []), row]);
@@ -72,7 +77,10 @@ export const readSite = cache(async () => {
     promos,
     featured: simple
       .filter((row) => row.imageUrl)
-      .sort((a, b) => b.priceCents - a.priceCents || a.id - b.id)
+      .sort(
+        (a, b) =>
+          rank(b) - rank(a) || b.priceCents - a.priceCents || a.id - b.id,
+      )
       .slice(0, FEATURED),
     menu: [...menu].map(([name, items]) => ({ name, items })),
     flavors: all.filter((row) => row.kind === "FLAVOR"),

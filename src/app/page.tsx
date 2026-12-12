@@ -61,17 +61,17 @@ function structuredData(site: Awaited<ReturnType<typeof readSite>>) {
 }
 
 const photoShapes = [
-  "aspect-[4/5] rounded-t-full rounded-b-[48px] md:row-span-2",
+  "aspect-[4/5] rounded-t-full rounded-b-[48px]",
   "aspect-square rounded-full",
   "aspect-[5/4] rounded-[48px]",
 ];
 
 function Featured({ items }: { items: SiteProduct[] }) {
   return (
-    <ul className="mx-auto grid max-w-6xl gap-x-10 gap-y-12 px-4 py-14 sm:grid-cols-2 md:px-10 md:py-20 md:[grid-template-columns:1.35fr_1fr]">
+    <ul className="mx-auto grid max-w-4xl items-start gap-x-10 gap-y-10 px-6 py-14 sm:grid-cols-[1.35fr_1fr] md:py-20">
       {items.map((item, index) => (
         <li
-          className={`min-w-0 ${index === 0 ? "sm:row-span-2" : ""} ${index === 2 ? "md:pl-16" : ""}`}
+          className={`min-w-0 ${index === 0 ? "sm:row-span-2" : ""} ${index === 2 ? "sm:pl-6" : ""}`}
           key={item.id}
         >
           <div className={`relative overflow-hidden ${photoShapes[index]}`}>
@@ -79,11 +79,11 @@ function Featured({ items }: { items: SiteProduct[] }) {
               alt={item.name}
               className="object-cover"
               fill
-              sizes="(min-width: 768px) 50vw, 100vw"
+              sizes="(min-width: 640px) 480px, 100vw"
               src={item.imageUrl ?? ""}
             />
           </div>
-          <p className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 font-serif text-2xl md:text-3xl">
+          <p className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 font-serif text-2xl leading-snug">
             <span className="min-w-0 wrap-anywhere">{item.name}</span>
             <span className="tabular-nums">{formatUsd(item.priceCents)}</span>
           </p>
@@ -96,14 +96,16 @@ function Featured({ items }: { items: SiteProduct[] }) {
 function PriceRow({ item }: { item: SiteProduct }) {
   return (
     <li className="flex min-h-16 items-center gap-4 border-b border-beige py-2">
-      {item.imageUrl && (
+      {item.imageUrl ? (
         <Image
           alt={item.name}
-          className="size-14 shrink-0 rounded-full object-cover"
-          height={112}
+          className="size-16 shrink-0 rounded-full object-cover"
+          height={128}
           src={item.imageUrl}
-          width={112}
+          width={128}
         />
+      ) : (
+        <span aria-hidden="true" className="w-16 shrink-0" />
       )}
       <span className="min-w-0 flex-1 text-[19px] wrap-anywhere">
         {item.name}
@@ -156,7 +158,7 @@ export default async function Home() {
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-[1.1fr_1fr] md:px-10 md:py-20">
             <div className="min-w-0">
               <p className="text-xl">Heladería, frutería y cafetería</p>
-              <h1 className="mt-3 font-serif text-[clamp(3rem,8vw,5.5rem)] leading-[1.02] tracking-[-0.03em] wrap-anywhere">
+              <h1 className="mt-5 font-serif text-[clamp(3rem,8vw,5.5rem)] leading-[1.02] tracking-[-0.03em] break-words">
                 {shop.name}
               </h1>
               <p className="mt-4 text-xl">Ibarra, desde 1988</p>
