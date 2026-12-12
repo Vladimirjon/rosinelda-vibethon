@@ -41,3 +41,28 @@ export function formatUsd(cents: number) {
   const remainder = String(amount % BigInt(100)).padStart(2, "0");
   return `${cents < 0 ? "-" : ""}$${dollars}.${remainder}`;
 }
+
+export function formatUsdInput(cents: number) {
+  if (!Number.isSafeInteger(cents) || cents < 0) {
+    throw new RangeError("Monto en centavos inválido.");
+  }
+
+  const amount = BigInt(cents);
+  const dollars = amount / BigInt(100);
+  const remainder = String(amount % BigInt(100)).padStart(2, "0");
+  return `${dollars}.${remainder}`;
+}
+
+const usdPattern = /^(?:(\d+)(?:[.,](\d{1,2}))?|[.,](\d{1,2}))$/;
+
+export function parseUsdToCents(raw: string): number | null {
+  const value = raw.trim();
+  const match = usdPattern.exec(value);
+  if (!match) return null;
+
+  const dollarsPart = match[1] ?? "0";
+  const centsPart = (match[2] ?? match[3] ?? "").padEnd(2, "0");
+  const total = BigInt(dollarsPart) * BigInt(100) + BigInt(centsPart);
+  if (total > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  return Number(total);
+}
