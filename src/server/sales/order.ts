@@ -13,8 +13,9 @@ type QuotedLine = Awaited<ReturnType<typeof quoteCart>>["lines"][number];
 type Order = typeof orders.$inferSelect;
 
 async function sameDetail(tx: SalesTx, orderId: string, lines: QuotedLine[]) {
-  const current = await tx
+  const rows = await tx
     .select({
+      itemId: orderItems.id,
       productId: orderItems.productId,
       qty: orderItems.qty,
       optionId: orderItemOptions.productId,
@@ -24,17 +25,28 @@ async function sameDetail(tx: SalesTx, orderId: string, lines: QuotedLine[]) {
     .leftJoin(orderItemOptions, eq(orderItemOptions.orderItemId, orderItems.id))
     .where(eq(orderItems.orderId, orderId))
     .orderBy(orderItems.id, orderItemOptions.productId);
-  const expected = lines.flatMap<(typeof current)[number]>(
-    ({ productId, qty, options }) =>
-      options.length
-        ? options.map((option) => ({
-            productId,
-            qty,
-            optionId: option.productId,
-            optionQty: option.qty,
-          }))
-        : [{ productId, qty, optionId: null, optionQty: null }],
-  );
+  const current: {
+    productId: number;
+    qty: number;
+    options: { productId: number; qty: number }[];
+  }[] = [];
+  let lastItemId: number | undefined;
+  let item: (typeof current)[number] | undefined;
+  for (const row of rows) {
+    if (row.itemId !== lastItemId) {
+      item = { productId: row.productId, qty: row.qty, options: [] };
+      current.push(item);
+      lastItemId = row.itemId;
+    }
+    if (item && row.optionId !== null && row.optionQty !== null) {
+      item.options.push({ productId: row.optionId, qty: row.optionQty });
+    }
+  }
+  const expected = lines.map(({ productId, qty, options }) => ({
+    productId,
+    qty,
+    options: options.map(({ productId, qty }) => ({ productId, qty })),
+  }));
   return JSON.stringify(current) === JSON.stringify(expected);
 }
 
@@ -85,10 +97,10 @@ export async function saveOrder(
     await tx.insert(orders).values(order);
   }
 
-  for (const line of lines) {
-    const [item] = await tx
-      .insert(orderItems)
-      .values({
+  const insertedItems = await tx
+    .insert(orderItems)
+    .values(
+      lines.map((line) => ({
         orderId: order.id,
         productId: line.productId,
         qty: line.qty,
@@ -96,19 +108,25 @@ export async function saveOrder(
         priceCentsSnapshot: approved ? line.unitPriceCents : null,
         discountCents: 0,
         isReward: false,
-      })
-      .returning({ id: orderItems.id });
-    if (line.options.length) {
-      await tx.insert(orderItemOptions).values(
-        line.options.map((option) => ({
-          orderItemId: item.id,
-          productId: option.productId,
-          qtyPerUnit: option.qty,
-          nameSnapshot: approved ? option.name : null,
-          priceCentsSnapshot: approved ? option.unitPriceCents : null,
-        })),
-      );
+      })),
+    )
+    .returning({ id: orderItems.id });
+
+  const optionRows = lines.flatMap((line, index) => {
+    const orderItemId = insertedItems[index]?.id;
+    if (orderItemId === undefined) {
+      throw new Error("No se pudieron guardar todas las líneas del pedido.");
     }
+    return line.options.map((option) => ({
+      orderItemId,
+      productId: option.productId,
+      qtyPerUnit: option.qty,
+      nameSnapshot: approved ? option.name : null,
+      priceCentsSnapshot: approved ? option.unitPriceCents : null,
+    }));
+  });
+  if (optionRows.length) {
+    await tx.insert(orderItemOptions).values(optionRows);
   }
 }
 
@@ -150,8 +168,8 @@ export async function readDemand(tx: SalesTx, lines: QuotedLine[]) {
 }
 
 export class InsufficientStockError extends Error {
-  constructor(readonly supplyName: string) {
-    super(`Falta stock de ${supplyName}.`);
+  constructor(readonly supplies: string[]) {
+    super(`Falta stock de ${supplies.join(", ")}.`);
   }
 }
 
@@ -162,24 +180,39 @@ export async function consumeStock(
   actorId: number,
   createdAt: Date,
 ) {
-  const movements: (typeof stockMovements.$inferInsert)[] = [];
-  for (const { supply, units } of demand) {
-    const qty = Number(units);
-    const result = await tx
-      .update(supplies)
-      .set({ stockQty: sql`${supplies.stockQty} - ${qty}` })
-      .where(and(eq(supplies.id, supply.id), gte(supplies.stockQty, qty)))
-      .run();
-    if (result.rowsAffected !== 1)
-      throw new InsufficientStockError(supply.name);
-    movements.push({
+  if (!demand.length) return;
+
+  const ids = demand.map(({ supply }) => supply.id);
+  const demandCase = () =>
+    sql`case ${supplies.id} ${sql.join(
+      demand.map(
+        ({ supply, units }) => sql`when ${supply.id} then ${Number(units)}`,
+      ),
+      sql` `,
+    )} end`;
+  const updated = await tx
+    .update(supplies)
+    .set({ stockQty: sql`${supplies.stockQty} - ${demandCase()}` })
+    .where(and(inArray(supplies.id, ids), gte(supplies.stockQty, demandCase())))
+    .returning({ id: supplies.id });
+
+  if (updated.length !== demand.length) {
+    const updatedIds = new Set(updated.map((row) => row.id));
+    throw new InsufficientStockError(
+      demand
+        .filter(({ supply }) => !updatedIds.has(supply.id))
+        .map(({ supply }) => supply.name),
+    );
+  }
+
+  await tx.insert(stockMovements).values(
+    demand.map(({ supply, units }) => ({
       supplyId: supply.id,
       orderId,
       actorId,
-      kind: "SALE",
-      deltaQty: -qty,
+      kind: "SALE" as const,
+      deltaQty: -Number(units),
       createdAt,
-    });
-  }
-  if (movements.length) await tx.insert(stockMovements).values(movements);
+    })),
+  );
 }

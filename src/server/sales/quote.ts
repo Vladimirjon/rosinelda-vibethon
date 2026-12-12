@@ -8,14 +8,23 @@ import { calculateTotals } from "../money";
 export type SalesDb = Awaited<ReturnType<typeof createDatabase>>;
 export type SalesTx = Parameters<Parameters<SalesDb["transaction"]>[0]>[0];
 
+const MAX_LINES = 50;
+const MAX_OPTIONS_PER_LINE = 20;
+const MAX_QTY = 999;
+
 const itemSchema = z.object({
   productId: z.int().positive(),
-  qty: z.int().positive(),
+  qty: z.int().min(1).max(MAX_QTY),
 });
 
 export const cartSchema = z
-  .array(itemSchema.extend({ options: z.array(itemSchema).optional() }))
+  .array(
+    itemSchema.extend({
+      options: z.array(itemSchema).max(MAX_OPTIONS_PER_LINE).optional(),
+    }),
+  )
   .min(1, "El carrito está vacío.")
+  .max(MAX_LINES)
   .transform((lines) =>
     lines.map(({ productId, qty, options = [] }) => {
       const quantities = new Map<number, number>();

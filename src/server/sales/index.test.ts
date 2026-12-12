@@ -1,13 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
-import { createClient } from "@libsql/client";
+import { createClient, LibsqlError } from "@libsql/client";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ZodError } from "zod";
 import * as schema from "../db/schema";
-import { type CartLine, type CloseSaleInput, closeSale, quoteCart } from ".";
+import {
+  type CartLine,
+  type CloseSaleInput,
+  closeSale,
+  quoteCart,
+  SaleConfirmationPendingError,
+} from ".";
+import { type AttemptOptions, attemptSale, closeSchema } from "./close";
 
 const {
   categories,
@@ -565,4 +572,464 @@ test("recupera el resultado tras perder la confirmación del commit", async () =
   const saved = await snapshot();
   await expect(closeSale(observer, input)).resolves.toEqual(result);
   expect(await snapshot()).toEqual(saved);
+});
+
+function runAttempt(
+  target: typeof db,
+  raw: CloseSaleInput,
+  options?: AttemptOptions,
+) {
+  return attemptSale(target, closeSchema.parse(raw), options);
+}
+
+test("rechaza límites de entrada con zod antes de consultar la base", async () => {
+  const valid = await request();
+  const executeSpy = vi.spyOn(db.$client, "execute");
+  const transactionSpy = vi.spyOn(db.$client, "transaction");
+
+  const tooManyLines = Array.from({ length: 51 }, () => ({
+    productId: 1,
+    qty: 1,
+  }));
+  const tooManyOptions = [
+    {
+      productId: 2,
+      qty: 1,
+      options: Array.from({ length: 21 }, () => ({ productId: 4, qty: 1 })),
+    },
+  ];
+  const repeatedOptionsOverflow = [
+    {
+      productId: 2,
+      qty: 1,
+      options: [
+        { productId: 3, qty: 1 },
+        { productId: 4, qty: 500 },
+        { productId: 4, qty: 500 },
+      ],
+    },
+  ];
+
+  for (const lines of [
+    tooManyLines,
+    tooManyOptions,
+    [{ productId: 1, qty: 1000 }],
+    [{ productId: 2, qty: 1, options: [{ productId: 4, qty: 1000 }] }],
+    repeatedOptionsOverflow,
+  ]) {
+    await expect(quoteCart(db, lines)).rejects.toBeInstanceOf(ZodError);
+  }
+
+  for (const invalid of [
+    { ...valid, lines: tooManyLines },
+    { ...valid, lines: tooManyOptions },
+    { ...valid, lines: repeatedOptionsOverflow },
+    {
+      ...valid,
+      payment: { method: "TRANSFER", reference: "A".repeat(65) } as const,
+    },
+    {
+      ...valid,
+      payment: { method: "CASH", receivedCents: 100_000_001 } as const,
+    },
+  ]) {
+    await expect(closeSale(db, invalid)).rejects.toBeInstanceOf(ZodError);
+  }
+
+  expect(executeSpy).not.toHaveBeenCalled();
+  expect(transactionSpy).not.toHaveBeenCalled();
+  executeSpy.mockRestore();
+  transactionSpy.mockRestore();
+
+  const fiftyLines = Array.from({ length: 50 }, () => ({
+    productId: 1,
+    qty: 1,
+  }));
+  await expect(quoteCart(db, fiftyLines)).resolves.toMatchObject({
+    totalCents: 200,
+  });
+  await expect(
+    quoteCart(db, [{ productId: 1, qty: 999 }]),
+  ).resolves.toMatchObject({ totalCents: 3996 });
+
+  const maxTransfer = {
+    ...(await request()),
+    payment: { method: "TRANSFER", reference: "A".repeat(64) } as const,
+  };
+  await expect(closeSale(db, maxTransfer)).resolves.toMatchObject({
+    status: "approved",
+  });
+  const maxCash = {
+    ...(await request()),
+    payment: { method: "CASH", receivedCents: 100_000_000 } as const,
+  };
+  await expect(closeSale(db, maxCash)).resolves.toMatchObject({
+    status: "approved",
+  });
+});
+
+test("exige revision 0 en un pedido nuevo", async () => {
+  const before = await snapshot();
+  const input = { ...(await request()), revision: 1 };
+  await expect(closeSale(db, input)).resolves.toEqual({
+    status: "conflict",
+    reason: "stale_revision",
+  });
+  expect(await snapshot()).toEqual(before);
+});
+
+test("devuelve conflicto unknown_customer si el cliente no existe", async () => {
+  const before = await snapshot();
+  const input = { ...(await request()), customerId: 999 };
+  await expect(closeSale(db, input)).resolves.toEqual({
+    status: "conflict",
+    reason: "unknown_customer",
+  });
+  expect(await snapshot()).toEqual(before);
+});
+
+test("inserta líneas y opciones en lote y descuenta stock en un solo UPDATE", async () => {
+  await db.update(supplies).set({ stockQty: 100 });
+  const lines: CartLine[] = [
+    {
+      productId: 2,
+      qty: 1,
+      options: [
+        { productId: 3, qty: 1 },
+        { productId: 4, qty: 1 },
+      ],
+    },
+    { productId: 1, qty: 2 },
+    {
+      productId: 2,
+      qty: 1,
+      options: [
+        { productId: 6, qty: 1 },
+        { productId: 4, qty: 2 },
+        { productId: 5, qty: 1 },
+      ],
+    },
+  ];
+  const input = await request(lines);
+  const queries: string[] = [];
+  const transaction = db.$client.transaction.bind(db.$client);
+  vi.spyOn(db.$client, "transaction").mockImplementationOnce(async () => {
+    const tx = await transaction();
+    const execute = tx.execute.bind(tx);
+    vi.spyOn(tx, "execute").mockImplementation((stmt) => {
+      queries.push(typeof stmt === "string" ? stmt : stmt.sql);
+      return execute(stmt);
+    });
+    return tx;
+  });
+
+  await expect(closeSale(db, input)).resolves.toMatchObject({
+    status: "approved",
+    folio: 1,
+  });
+
+  const count = (pattern: RegExp) =>
+    queries.filter((sql) => pattern.test(sql)).length;
+  expect(count(/^insert into "order_items"/i)).toBe(1);
+  expect(count(/^insert into "order_item_options"/i)).toBe(1);
+  expect(count(/^update "supplies"/i)).toBe(1);
+
+  const saved = await snapshot();
+  expect(saved.items).toHaveLength(3);
+  const [firstItem, secondItem, thirdItem] = saved.items;
+  expect(
+    saved.options.map(({ orderItemId, productId, qtyPerUnit }) => [
+      orderItemId,
+      productId,
+      qtyPerUnit,
+    ]),
+  ).toEqual([
+    [firstItem.id, 3, 1],
+    [firstItem.id, 4, 1],
+    [thirdItem.id, 4, 2],
+    [thirdItem.id, 5, 1],
+    [thirdItem.id, 6, 1],
+  ]);
+  expect(
+    saved.options.some(({ orderItemId }) => orderItemId === secondItem.id),
+  ).toBe(false);
+  expect(saved.stock.map(({ stockQty }) => stockQty)).toEqual([94, 88]);
+});
+
+test("sameDetail distingue opciones entre helados armados y sube la revisión", async () => {
+  await db.insert(products).values({
+    id: 8,
+    categoryId: 1,
+    name: "Fresa",
+    kind: "FLAVOR",
+    priceCents: 100,
+    imageUrl: "/prueba.webp",
+    needsKitchen: true,
+    active: true,
+  });
+  await db.insert(recipeItems).values({ productId: 8, supplyId: 2, qty: 2 });
+
+  const rejection = { method: "CARD", testCard: "REJECT" } as const;
+  const firstLines: CartLine[] = [
+    {
+      productId: 2,
+      qty: 1,
+      options: [
+        { productId: 3, qty: 1 },
+        { productId: 4, qty: 1 },
+      ],
+    },
+    {
+      productId: 2,
+      qty: 1,
+      options: [
+        { productId: 5, qty: 1 },
+        { productId: 6, qty: 1 },
+        { productId: 8, qty: 1 },
+      ],
+    },
+  ];
+  const movedToppingLines: CartLine[] = [
+    {
+      productId: 2,
+      qty: 1,
+      options: [
+        { productId: 3, qty: 1 },
+        { productId: 4, qty: 1 },
+        { productId: 5, qty: 1 },
+      ],
+    },
+    {
+      productId: 2,
+      qty: 1,
+      options: [
+        { productId: 6, qty: 1 },
+        { productId: 8, qty: 1 },
+      ],
+    },
+  ];
+
+  const first = await request(firstLines);
+  await closeSale(db, { ...first, payment: rejection });
+
+  const edited = {
+    ...(await request(movedToppingLines)),
+    orderId: first.orderId,
+    payment: rejection,
+  };
+  await closeSale(db, edited);
+  const afterEdit = await snapshot();
+  expect(afterEdit.orders[0].revision).toBe(1);
+  const [itemA, itemB] = afterEdit.items;
+  expect(
+    afterEdit.options.map(({ orderItemId, productId }) => [
+      orderItemId,
+      productId,
+    ]),
+  ).toEqual([
+    [itemA.id, 3],
+    [itemA.id, 4],
+    [itemA.id, 5],
+    [itemB.id, 6],
+    [itemB.id, 8],
+  ]);
+
+  await closeSale(db, {
+    ...edited,
+    revision: 1,
+    attemptId: randomUUID(),
+  });
+  expect((await snapshot()).orders[0].revision).toBe(1);
+});
+
+test("sin localWrites, el UPDATE condicionado revierte todo si el stock cambia tras la comprobación", async () => {
+  const before = await snapshot();
+  const input = await request();
+  await db.$client.execute(`CREATE TRIGGER agotar_stock AFTER INSERT ON orders
+    BEGIN UPDATE supplies SET stock_qty = 0 WHERE id = 2; END`);
+
+  await expect(runAttempt(db, input)).resolves.toEqual({
+    status: "insufficient_stock",
+    supplies: ["Mezcla"],
+  });
+  expect(await snapshot()).toEqual(before);
+});
+
+test("sin localWrites, reintenta ante SQLITE_BUSY con espera creciente y azar de al menos 4 s", async () => {
+  const input = await request();
+  const transaction = db.$client.transaction.bind(db.$client);
+  let busyLeft = 2;
+  const spy = vi.spyOn(db.$client, "transaction").mockImplementation(() => {
+    if (busyLeft-- > 0) {
+      return Promise.reject(
+        new LibsqlError("database is locked", "SQLITE_BUSY"),
+      );
+    }
+    return transaction();
+  });
+
+  const recoveryWaits: number[] = [];
+  await expect(
+    runAttempt(db, input, {
+      sleep: async (ms) => {
+        recoveryWaits.push(ms);
+      },
+      random: () => 0.5,
+    }),
+  ).resolves.toEqual({
+    status: "approved",
+    folio: 1,
+    totalCents: 4,
+    changeCents: 0,
+  });
+  expect(recoveryWaits).toHaveLength(2);
+  expect(recoveryWaits[1]).toBeGreaterThan(recoveryWaits[0]);
+
+  spy.mockImplementation(() =>
+    Promise.reject(new LibsqlError("database is locked", "SQLITE_BUSY")),
+  );
+
+  const minWaits: number[] = [];
+  await expect(
+    runAttempt(db, await request(), {
+      sleep: async (ms) => {
+        minWaits.push(ms);
+      },
+      random: () => 0,
+    }),
+  ).rejects.toMatchObject({ code: "SQLITE_BUSY" });
+
+  const maxWaits: number[] = [];
+  await expect(
+    runAttempt(db, await request(), {
+      sleep: async (ms) => {
+        maxWaits.push(ms);
+      },
+      random: () => 0.99,
+    }),
+  ).rejects.toMatchObject({ code: "SQLITE_BUSY" });
+
+  expect(minWaits.length).toBeGreaterThanOrEqual(6);
+  expect(maxWaits).toHaveLength(minWaits.length);
+  for (let i = 1; i < minWaits.length; i++) {
+    expect(minWaits[i]).toBeGreaterThan(minWaits[i - 1]);
+    expect(maxWaits[i]).toBeGreaterThan(maxWaits[i - 1]);
+  }
+  const minTotal = minWaits.reduce((sum, ms) => sum + ms, 0);
+  expect(minTotal).toBeGreaterThanOrEqual(4000);
+  expect(maxWaits.some((ms, i) => ms > minWaits[i])).toBe(true);
+});
+
+test("la recuperación por attemptId reintenta ante SQLITE_BUSY tras perder el commit", async () => {
+  const input = await request();
+  const transaction = db.$client.transaction.bind(db.$client);
+  let call = 0;
+  vi.spyOn(db.$client, "transaction").mockImplementation(async () => {
+    call++;
+    if (call === 1) {
+      const tx = await transaction();
+      const commit = tx.commit.bind(tx);
+      vi.spyOn(tx, "commit").mockImplementationOnce(async () => {
+        await commit();
+        throw new Error("Se perdió la respuesta del commit.");
+      });
+      return tx;
+    }
+    if (call <= 3) {
+      throw new LibsqlError("database is locked", "SQLITE_BUSY");
+    }
+    return transaction();
+  });
+
+  const waits: number[] = [];
+  await expect(
+    runAttempt(db, input, {
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+      random: () => 0.5,
+    }),
+  ).resolves.toEqual({
+    status: "approved",
+    folio: 1,
+    totalCents: 4,
+    changeCents: 0,
+  });
+  expect(waits).toHaveLength(2);
+  expect(waits[1]).toBeGreaterThan(waits[0]);
+  const saved = await snapshot();
+  expect(saved.invoices).toHaveLength(1);
+  expect(saved.payments).toHaveLength(1);
+});
+
+test("lanza SaleConfirmationPendingError cuando fallan el commit y la consulta posterior", async () => {
+  const input = await request();
+  const transaction = db.$client.transaction.bind(db.$client);
+  let call = 0;
+  const spy = vi
+    .spyOn(db.$client, "transaction")
+    .mockImplementation(async () => {
+      call++;
+      if (call === 1) {
+        const tx = await transaction();
+        const commit = tx.commit.bind(tx);
+        vi.spyOn(tx, "commit").mockImplementationOnce(async () => {
+          await commit();
+          throw new Error("Se perdió la respuesta del commit.");
+        });
+        return tx;
+      }
+      throw new Error("Sin conexión al consultar el intento.");
+    });
+
+  const firstError = await runAttempt(db, input).catch((cause) => cause);
+  expect(firstError).toBeInstanceOf(SaleConfirmationPendingError);
+  expect(firstError).toMatchObject({ attemptId: input.attemptId });
+
+  const busyInput = await request();
+  let busyCall = 0;
+  const busyWaits: number[] = [];
+  spy.mockImplementation(async () => {
+    busyCall++;
+    if (busyCall === 1) {
+      const tx = await transaction();
+      const commit = tx.commit.bind(tx);
+      vi.spyOn(tx, "commit").mockImplementationOnce(async () => {
+        await commit();
+        throw new Error("Se perdió la respuesta del commit.");
+      });
+      return tx;
+    }
+    throw new LibsqlError("database is locked", "SQLITE_BUSY");
+  });
+
+  const busyError = await runAttempt(db, busyInput, {
+    sleep: async (ms) => {
+      busyWaits.push(ms);
+    },
+    random: () => 0,
+  }).catch((cause) => cause);
+  expect(busyError).toBeInstanceOf(SaleConfirmationPendingError);
+  expect(busyError).toMatchObject({ attemptId: busyInput.attemptId });
+  expect(busyWaits.reduce((sum, ms) => sum + ms, 0)).toBeGreaterThanOrEqual(
+    4000,
+  );
+
+  const rolledBackInput = await request();
+  spy.mockImplementationOnce(async () => {
+    const tx = await transaction();
+    vi.spyOn(tx, "commit").mockImplementationOnce(async () => {
+      throw new Error("Fallo antes de confirmar.");
+    });
+    return tx;
+  });
+  spy.mockImplementationOnce(() => transaction());
+
+  const rolledBackError = await runAttempt(db, rolledBackInput).catch(
+    (cause) => cause,
+  );
+  expect(rolledBackError).toBeInstanceOf(SaleConfirmationPendingError);
+  expect(rolledBackError).toMatchObject({
+    attemptId: rolledBackInput.attemptId,
+  });
 });
