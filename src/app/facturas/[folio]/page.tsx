@@ -58,30 +58,36 @@ export default async function InvoicePage({
     <StaffPage path="/facturas" user={user}>
       <div className="invoice-desk">
         <aside aria-label="Acciones de la factura" className="invoice-actions">
-          <Link
-            className={buttonClassName("ghost", "justify-self-start")}
-            href="/facturas"
-          >
-            <ArrowLeft aria-hidden="true" size={20} />
-            Volver a facturas
-          </Link>
-          <PrintButton />
+          <div className="invoice-actions-main">
+            <Link
+              className={buttonClassName("ghost", "justify-self-start")}
+              href="/facturas"
+            >
+              <ArrowLeft aria-hidden="true" size={20} />
+              Volver a facturas
+            </Link>
+            <PrintButton />
+          </div>
           {user.role === "ADMIN" && !invoice.voidAt && (
-            <VoidForm folio={invoice.number} />
+            <div className="invoice-void">
+              <VoidForm folio={invoice.number} />
+            </div>
           )}
         </aside>
         <article aria-labelledby="invoice-number" className="invoice-paper">
           <header className="invoice-letterhead">
-            <div className="min-w-0">
-              <BrandLogo className="mb-3 h-auto w-28 sm:w-32" />
-              <p className="font-serif text-[22px] leading-tight wrap-anywhere">
-                {invoice.issuerName}
-              </p>
-              <address className="mt-1 text-sm leading-snug not-italic wrap-anywhere">
-                <p>RUC {invoice.issuerDemoRuc}</p>
-                {address && <p>{address}</p>}
-                {phone && <p>Teléfono {phone}</p>}
-              </address>
+            <div className="grid min-w-0 gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+              <BrandLogo className="h-auto w-28" />
+              <div className="min-w-0">
+                <p className="font-serif text-[22px] leading-tight wrap-anywhere">
+                  {invoice.issuerName}
+                </p>
+                <address className="mt-1 text-sm leading-snug not-italic wrap-anywhere">
+                  <p>RUC {invoice.issuerDemoRuc}</p>
+                  {address && <p>{address}</p>}
+                  {phone && <p>Teléfono {phone}</p>}
+                </address>
+              </div>
             </div>
             <div className="grid content-start gap-1 self-start rounded-lg border border-beige p-3 text-sm sm:p-4">
               <h2 className="text-base font-semibold" id="invoice-number">

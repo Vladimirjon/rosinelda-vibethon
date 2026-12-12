@@ -34,7 +34,7 @@ export function FlavorCup({
         {flavors.map((flavor, index) => (
           <li key={flavor.id}>
             <button
-              className="flex min-h-14 cursor-pointer items-center gap-3 text-left font-serif text-3xl leading-tight decoration-2 underline-offset-8 wrap-anywhere hover:underline md:text-4xl"
+              className="flex min-h-14 cursor-pointer items-center gap-3 text-left font-serif text-3xl leading-tight decoration-2 underline-offset-8 hover:underline md:text-4xl"
               onClick={() => drop(flavor.name, index)}
               type="button"
             >

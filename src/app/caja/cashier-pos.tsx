@@ -4,6 +4,8 @@ import { Search, ShoppingBasket, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { categoryColor } from "../../components/brand/category-color";
 import { OfflineNotice } from "../../components/offline-notice";
+import type { StaffRole } from "../../components/staff/nav";
+import { StaffPage } from "../../components/staff/staff-page";
 import { Button } from "../../components/ui/button";
 import { controlClassName } from "../../components/ui/field";
 import { formatUsd } from "../../server/money";
@@ -27,6 +29,7 @@ import type { PosProduct, PosSettings } from "./types";
 
 export function CashierPos({
   customers,
+  role,
   sellableProducts,
   containers,
   flavors,
@@ -34,6 +37,7 @@ export function CashierPos({
   settings,
 }: {
   customers: readonly { id: number; name: string }[];
+  role: StaffRole;
   sellableProducts: readonly PosProduct[];
   containers: readonly PosProduct[];
   flavors: readonly PosProduct[];
@@ -45,6 +49,8 @@ export function CashierPos({
     null,
   );
   const [query, setQuery] = useState("");
+  const [hiddenBefore, setHiddenBefore] = useState(false);
+  const [hiddenAfter, setHiddenAfter] = useState(false);
   const [builderProduct, setBuilderProduct] = useState<PosProduct | null>(null);
   const [mobileOrderOpen, setMobileOrderOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
@@ -60,6 +66,7 @@ export function CashierPos({
 
   const quoteSeqRef = useRef(0);
   const mobileOrderDialogRef = useRef<HTMLDialogElement>(null);
+  const categoryNavRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const el = mobileOrderDialogRef.current;
@@ -80,6 +87,37 @@ export function CashierPos({
     }
     return [...seen.entries()].map(([id, name]) => ({ id, name }));
   }, [sellableProducts]);
+
+  const hasQuery = Boolean(query.trim());
+
+  useEffect(() => {
+    const nav = categoryNavRef.current;
+    if (!nav) return;
+
+    const updateFade = () => {
+      setHiddenBefore(nav.scrollLeft > 1);
+      setHiddenAfter(nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 1);
+    };
+
+    const observer = new ResizeObserver(() => {
+      const index = categories.findIndex(({ id }) => id === selectedCategoryId);
+      const active = !hasQuery && nav.children[index + 1];
+      if (active) {
+        const viewport = nav.getBoundingClientRect();
+        const tab = active.getBoundingClientRect();
+        const right = tab.right - viewport.right + 20;
+        const left = tab.left - viewport.left - 20;
+        nav.scrollLeft += left < 0 ? left : Math.max(0, right);
+      }
+      updateFade();
+    });
+    observer.observe(nav);
+    nav.addEventListener("scroll", updateFade);
+    return () => {
+      observer.disconnect();
+      nav.removeEventListener("scroll", updateFade);
+    };
+  }, [categories, hasQuery, selectedCategoryId]);
 
   const productById = useMemo(() => {
     const map = new Map<number, PosProduct>();
@@ -270,7 +308,35 @@ export function CashierPos({
     !quoteLoading &&
     !quoteError;
 
-  return (
+  const search = (
+    <div className="relative w-full max-w-md">
+      <Search
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-marron-claro"
+        size={20}
+      />
+      <input
+        aria-label="Buscar producto"
+        className={controlClassName(false, "pr-12 pl-11")}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Buscar producto"
+        type="search"
+        value={query}
+      />
+      {query && (
+        <button
+          aria-label="Limpiar búsqueda"
+          className="absolute top-0 right-0 inline-flex size-12 cursor-pointer items-center justify-center rounded-lg text-marron hover:bg-beige"
+          onClick={() => setQuery("")}
+          type="button"
+        >
+          <X aria-hidden="true" size={18} />
+        </button>
+      )}
+    </div>
+  );
+
+  const counter = (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,28%)]">
       <p aria-atomic="true" aria-live="polite" className="sr-only">
         {announcement}
@@ -281,64 +347,50 @@ export function CashierPos({
         className="min-w-0 px-4 pt-4 pb-24 md:px-6 lg:pb-8"
       >
         <div className="grid gap-3">
-          <div className="relative w-full max-w-md">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-marron-claro"
-              size={20}
-            />
-            <input
-              aria-label="Buscar producto"
-              className={controlClassName(false, "pr-12 pl-11")}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar producto"
-              type="search"
-              value={query}
-            />
-            {query && (
+          <div className="lg:hidden">{search}</div>
+
+          <div
+            className="category-strip relative min-w-0"
+            data-after={hiddenAfter}
+            data-before={hiddenBefore}
+          >
+            <nav
+              aria-label="Categorías"
+              className="flex gap-2 overflow-x-auto whitespace-nowrap"
+              ref={categoryNavRef}
+            >
               <button
-                aria-label="Limpiar búsqueda"
-                className="absolute top-0 right-0 inline-flex size-12 cursor-pointer items-center justify-center rounded-lg text-marron hover:bg-beige"
-                onClick={() => setQuery("")}
+                aria-pressed={selectedCategoryId === null && !query.trim()}
+                className="category-tab"
+                onClick={() => {
+                  setSelectedCategoryId(null);
+                  setQuery("");
+                }}
                 type="button"
               >
-                <X aria-hidden="true" size={18} />
+                Todas
               </button>
-            )}
+              {categories.map((category) => {
+                const active =
+                  selectedCategoryId === category.id && !query.trim();
+                return (
+                  <button
+                    aria-pressed={active}
+                    className="category-tab"
+                    data-family={categoryColor(category.name)}
+                    key={category.id}
+                    onClick={() => {
+                      setSelectedCategoryId(category.id);
+                      setQuery("");
+                    }}
+                    type="button"
+                  >
+                    {category.name}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
-
-          <nav aria-label="Categorías" className="flex flex-wrap gap-2">
-            <button
-              aria-pressed={selectedCategoryId === null && !query.trim()}
-              className="category-tab"
-              onClick={() => {
-                setSelectedCategoryId(null);
-                setQuery("");
-              }}
-              type="button"
-            >
-              Todas
-            </button>
-            {categories.map((category) => {
-              const active =
-                selectedCategoryId === category.id && !query.trim();
-              return (
-                <button
-                  aria-pressed={active}
-                  className="category-tab"
-                  data-family={categoryColor(category.name)}
-                  key={category.id}
-                  onClick={() => {
-                    setSelectedCategoryId(category.id);
-                    setQuery("");
-                  }}
-                  type="button"
-                >
-                  {category.name}
-                </button>
-              );
-            })}
-          </nav>
         </div>
 
         {visibleProducts.length === 0 ? (
@@ -355,7 +407,7 @@ export function CashierPos({
             )}
           </div>
         ) : (
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-4 grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {visibleProducts.map((product) => (
               <ProductTile
                 inCartQty={qtyByProductId.get(product.id) ?? 0}
@@ -417,7 +469,7 @@ export function CashierPos({
           </Button>
 
           <Button
-            className="min-w-0 flex-1 px-3.5 text-[16px] tabular-nums sm:flex-none sm:px-5"
+            className="counter-charge min-w-0 flex-1 px-3.5 text-[16px] tabular-nums sm:flex-none sm:px-5"
             disabled={!canCharge}
             onClick={handleOpenPayment}
             variant="primary"
@@ -485,5 +537,17 @@ export function CashierPos({
         quote={quoteReady ? quote : null}
       />
     </div>
+  );
+
+  return (
+    <StaffPage
+      headerTools={
+        <div className="mr-auto hidden w-full max-w-md lg:block">{search}</div>
+      }
+      path="/caja"
+      user={{ role }}
+    >
+      {counter}
+    </StaffPage>
   );
 }

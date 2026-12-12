@@ -73,7 +73,7 @@ export function OrderPanel({
       <div className="flex items-center justify-between gap-2 border-b border-beige px-4 py-3">
         <div className="min-w-0 flex-1">
           <h2 className="font-serif text-2xl leading-tight text-marron">
-            Tu pedido
+            Pedido actual
           </h2>
           <p className="text-[14px] text-marron-claro tabular-nums">
             {unitCount} {unitCount === 1 ? "producto" : "productos"}
@@ -227,7 +227,7 @@ export function OrderPanel({
         >
           Descuento
           <Select
-            className="!w-44 tabular-nums"
+            className="w-44! tabular-nums disabled:border-marron-claro! disabled:bg-blanco!"
             disabled={entries.length === 0}
             id={discountId}
             onChange={(event) => onDiscount(Number(event.target.value))}
@@ -289,7 +289,7 @@ export function OrderPanel({
         </dl>
 
         <Button
-          className="w-full text-[18px] tabular-nums"
+          className="counter-charge w-full text-[18px] tabular-nums"
           disabled={!canCharge}
           onClick={onCharge}
           variant="primary"

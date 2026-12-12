@@ -1,4 +1,5 @@
 import { ChevronDown, LogOut } from "lucide-react";
+import type { ReactNode } from "react";
 import { logout } from "../../app/ingresar/actions";
 import { BrandLogo } from "../brand/logo";
 import type { StaffRole } from "./nav";
@@ -6,9 +7,11 @@ import type { StaffRole } from "./nav";
 export function PageHeader({
   title,
   role,
+  tools,
 }: {
   title: string;
   role?: StaffRole;
+  tools?: ReactNode;
 }) {
   const name = role === "ADMIN" ? "Admin" : "Cajero";
   const area = role === "ADMIN" ? "Administración" : "Caja";
@@ -17,11 +20,12 @@ export function PageHeader({
     <header className="staff-header">
       <BrandLogo
         alt="La Rosinelda"
-        className="h-auto w-11 shrink-0 md:hidden"
+        className="h-auto w-14 shrink-0 md:hidden"
       />
       <h1 className="min-w-0 flex-1 font-serif text-lg leading-tight md:text-[28px]">
         {title}
       </h1>
+      {tools}
       {role && (
         <>
           <button
@@ -37,7 +41,9 @@ export function PageHeader({
             </span>
             <span className="grid text-left leading-tight">
               <span className="font-semibold">{name}</span>
-              <span className="text-[13px] text-marron-claro">{area}</span>
+              <span className="hidden text-[13px] text-marron-claro min-[400px]:block">
+                {area}
+              </span>
             </span>
             <ChevronDown
               aria-hidden="true"

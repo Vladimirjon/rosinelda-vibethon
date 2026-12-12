@@ -22,11 +22,13 @@ export function StaffPage({
   user,
   path,
   summary,
+  headerTools,
   children,
 }: {
-  user?: { username: string; role: StaffRole };
+  user?: { role: StaffRole };
   path: StaffPath;
   summary?: string;
+  headerTools?: ReactNode;
   children?: ReactNode;
 }) {
   const role: StaffRole =
@@ -71,7 +73,7 @@ export function StaffPage({
         </nav>
       </div>
       <main className="min-w-0" id="contenido" tabIndex={-1}>
-        <PageHeader title={area.label} role={user?.role} />
+        <PageHeader role={user?.role} title={area.label} tools={headerTools} />
         {area.tabs && (
           <nav
             aria-label="Administración"

@@ -29,11 +29,13 @@ export function ProductTile({
           : `Agregar ${product.name}, ${price}`
       }
       className="counter-product relative flex min-w-0 cursor-pointer flex-col rounded-xl bg-blanco text-left"
+      data-added={inCartQty > 0}
       data-family={categoryColor(product.categoryName)}
+      data-photo={showImage}
       onClick={() => onSelect(product)}
       type="button"
     >
-      <span className="relative grid min-h-32 w-full flex-1 place-items-center rounded-t-[11px] bg-(--family) sm:min-h-36">
+      <span className="relative grid aspect-[4/3] w-full shrink-0 place-items-center rounded-t-[11px] bg-(--family)">
         {showImage ? (
           <Image
             alt=""
@@ -59,13 +61,13 @@ export function ProductTile({
         </span>
       )}
 
-      <span className="grid min-h-18 w-full content-end items-baseline gap-0.5 rounded-b-[11px] bg-(--family)/20 px-2.5 py-1.5">
+      <span className="counter-product-text flex min-h-18 w-full flex-1 flex-col justify-between gap-0.5 rounded-b-[11px] bg-(--family)/20 px-2.5 py-1.5">
         {showImage && (
           <span className="text-lg leading-tight font-semibold wrap-anywhere">
             {product.name}
           </span>
         )}
-        <span className="text-xl leading-tight font-bold tabular-nums">
+        <span className="mt-auto text-xl leading-tight font-bold tabular-nums">
           {isBuilder && (
             <span className="mr-1 text-sm font-semibold">Desde</span>
           )}

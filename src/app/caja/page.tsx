@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import { StaffPage } from "../../components/staff/staff-page";
 import { requireUser } from "../../server/auth";
 import { listActiveCatalogProducts } from "../../server/catalog";
 import { getDatabase } from "../../server/db/client";
@@ -42,15 +41,14 @@ export default async function CashierPage() {
   );
 
   return (
-    <StaffPage path="/caja" user={user}>
-      <CashierPos
-        containers={containers}
-        customers={buyers}
-        flavors={flavors}
-        sellableProducts={sellableProducts}
-        settings={config}
-        toppings={toppings}
-      />
-    </StaffPage>
+    <CashierPos
+      containers={containers}
+      customers={buyers}
+      flavors={flavors}
+      role={user.role}
+      sellableProducts={sellableProducts}
+      settings={config}
+      toppings={toppings}
+    />
   );
 }

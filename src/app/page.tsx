@@ -117,7 +117,10 @@ function HeroPhotos({ items }: { items: SiteProduct[] }) {
 
 function Featured({ items }: { items: SiteProduct[] }) {
   return (
-    <section aria-labelledby="favoritos" className="site-section">
+    <section
+      aria-labelledby="favoritos"
+      className="site-container site-section"
+    >
       <h2 className="site-heading" id="favoritos">
         Favoritos
       </h2>
@@ -139,7 +142,7 @@ function Featured({ items }: { items: SiteProduct[] }) {
               />
             </div>
             <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 border-b border-amarillo pb-2 text-xl leading-tight font-semibold">
-              <span className="min-w-0 wrap-anywhere">{item.name}</span>
+              <span className="min-w-0">{item.name}</span>
               <span className="shrink-0 tabular-nums">
                 {formatUsd(item.priceCents)}
               </span>
@@ -151,20 +154,26 @@ function Featured({ items }: { items: SiteProduct[] }) {
   );
 }
 
-function PriceRow({ item }: { item: SiteProduct }) {
+function PriceRow({ item, family }: { item: SiteProduct; family: string }) {
   return (
     <li className="flex min-h-14 items-center gap-3 border-b border-beige/60 px-2 py-2">
-      {item.imageUrl && (
+      {item.imageUrl ? (
         <Image
           alt=""
-          className="size-12 shrink-0 rounded-full object-cover"
-          height={96}
+          className="size-16 shrink-0 rounded-full object-cover"
+          height={64}
           src={item.imageUrl}
-          width={96}
+          width={64}
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="size-16 shrink-0 rounded-full bg-(--family)"
+          data-family={categoryColor(family)}
         />
       )}
-      <span className="min-w-0 flex-1 text-lg wrap-anywhere">{item.name}</span>
-      <span className="text-xl font-semibold tabular-nums">
+      <span className="min-w-0 flex-1 text-lg">{item.name}</span>
+      <span className="shrink-0 text-xl font-semibold tabular-nums">
         {formatUsd(item.priceCents)}
       </span>
     </li>
@@ -176,15 +185,26 @@ export default async function Home() {
   const site = await readSite();
   const { shop, promos, featured, menu, flavors, extras } = site;
   const contact = parseContact(shop.contactText);
-  const housePhoto = menu
+  const city = cityOf(contact.address);
+  const availablePhotos = menu
     .flatMap(({ items }) => items)
-    .find(({ name, imageUrl }) => imageUrl && name === "Copa Rosinelda");
-  const heroItems = housePhoto
-    ? [housePhoto, ...featured.filter(({ id }) => id !== housePhoto.id)].slice(
-        0,
-        3,
-      )
-    : featured;
+    .filter(
+      (item) => item.imageUrl && !featured.some(({ id }) => id === item.id),
+    );
+  const mainPhoto = availablePhotos.find(({ name }) =>
+    name.startsWith("Copa "),
+  );
+  const granizado = availablePhotos.find(({ name }) =>
+    name.startsWith("Granizado"),
+  );
+  const fruitSalad = availablePhotos.find(
+    ({ name }) => name === "Ensalada de frutas",
+  );
+  const heroItems = [
+    ...new Set([mainPhoto, granizado, fruitSalad, ...availablePhotos]),
+  ]
+    .filter((item) => item !== undefined)
+    .slice(0, 3);
   const directions = contact.address
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name} ${contact.address}`)}`
     : null;
@@ -203,14 +223,14 @@ export default async function Home() {
         dangerouslySetInnerHTML={{ __html: structuredData(site) }}
         type="application/ld+json"
       />
-      <header className="mx-auto flex max-w-7xl items-center justify-between gap-1 px-3 py-1.5 md:px-8">
+      <header className="site-container flex items-center justify-between gap-1 py-1.5">
         <BrandLogo
           alt={shop.name}
-          className="h-auto w-[72px] shrink-0 md:w-24"
+          className="h-auto w-14 shrink-0 sm:w-[72px] md:w-24"
         />
         <nav
           aria-label="Sitio público"
-          className="flex items-center text-[15px] font-semibold sm:gap-3 sm:text-[17px]"
+          className="flex items-center text-[17px] font-semibold max-sm:[&>.site-link]:px-1 sm:gap-3"
         >
           {sections.map(({ href, label }) => (
             <a className="site-link" href={href} key={href}>
@@ -224,15 +244,15 @@ export default async function Home() {
       </header>
       <main id="contenido" tabIndex={-1}>
         <section className="bg-celeste">
-          <div className="hero-layout">
+          <div className="site-container hero-layout">
             <div className="min-w-0">
               <h1 className="hero-title">
                 El placer
                 <br className="hidden sm:block" /> de saborear
               </h1>
               <p className="mt-4 max-w-[33ch] text-xl leading-snug md:text-[22px]">
-                {shop.name}, heladería, frutería y cafetería en Ibarra desde
-                1988
+                {shop.name}, heladería, frutería y cafetería
+                {city && ` en ${city}`} desde 1988
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 md:mt-7">
                 <a className="primary-button" href="#carta">
@@ -259,16 +279,13 @@ export default async function Home() {
 
         {promos.length > 0 && (
           <section aria-labelledby="promociones" className="bg-amarillo">
-            <div className="site-section grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <div className="site-container site-section grid items-start gap-5 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,2fr)]">
               <h2 className="site-heading" id="promociones" tabIndex={-1}>
                 Promociones
               </h2>
               <ul className="grid gap-5 divide-y divide-marron/30">
                 {promos.map((promo) => (
-                  <li
-                    className="min-w-0 pb-4 wrap-anywhere last:pb-0"
-                    key={promo.id}
-                  >
+                  <li className="min-w-0 pb-4 last:pb-0" key={promo.id}>
                     <h3 className="font-serif text-2xl leading-tight">
                       {promo.title}
                     </h3>
@@ -280,7 +297,10 @@ export default async function Home() {
           </section>
         )}
 
-        <section aria-labelledby="carta" className="site-section">
+        <section
+          aria-labelledby="carta"
+          className="site-container site-section"
+        >
           <h2 className="site-heading" id="carta" tabIndex={-1}>
             Carta
           </h2>
@@ -289,7 +309,7 @@ export default async function Home() {
               Todavía no hay productos en la carta.
             </p>
           )}
-          <div className="mt-6 gap-10 md:columns-2">
+          <div className="mt-6 gap-10 lg:columns-2">
             {menu.map(({ name, items }) => (
               <div className="mb-8 break-inside-avoid" key={name}>
                 <h3
@@ -300,7 +320,7 @@ export default async function Home() {
                 </h3>
                 <ul>
                   {items.map((item) => (
-                    <PriceRow item={item} key={item.id} />
+                    <PriceRow family={name} item={item} key={item.id} />
                   ))}
                 </ul>
               </div>
@@ -310,7 +330,7 @@ export default async function Home() {
 
         {(flavors.length > 0 || extras.length > 0) && (
           <section aria-labelledby="sabores" className="bg-beige/30">
-            <div className="site-section grid gap-9 md:grid-cols-[1.45fr_1fr]">
+            <div className="site-container site-section grid gap-9 lg:grid-cols-[1.45fr_1fr]">
               <div className="min-w-0">
                 <h2 className="site-heading" id="sabores">
                   Sabores
@@ -324,7 +344,11 @@ export default async function Home() {
                   <h3 className="font-serif text-2xl">Arma tu helado</h3>
                   <ul className="mt-2">
                     {extras.map((item) => (
-                      <PriceRow item={item} key={item.id} />
+                      <PriceRow
+                        family={item.category}
+                        item={item}
+                        key={item.id}
+                      />
                     ))}
                   </ul>
                 </div>
@@ -336,7 +360,7 @@ export default async function Home() {
         {shop.about && (
           <section
             aria-labelledby="historia"
-            className="site-section grid gap-4 md:grid-cols-[1fr_2fr]"
+            className="site-container site-section grid gap-4 lg:grid-cols-[1fr_2fr]"
           >
             <h2 className="site-heading" id="historia">
               Nuestra historia
@@ -349,7 +373,7 @@ export default async function Home() {
       </main>
 
       <footer className="bg-celeste/30">
-        <div className="site-section grid gap-7 md:grid-cols-2">
+        <div className="site-container site-section grid gap-7 lg:grid-cols-2">
           <div className="min-w-0">
             <h2 className="site-heading" id="contacto" tabIndex={-1}>
               Contacto
