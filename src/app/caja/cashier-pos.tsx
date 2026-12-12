@@ -169,6 +169,11 @@ export function CashierPos({
     void requestQuote(cart);
   }, [cart, requestQuote]);
 
+  // Un pedido vacío no conserva el descuento del anterior.
+  useEffect(() => {
+    if (cart.entries.length === 0) setDiscount(0);
+  }, [cart.entries.length]);
+
   const unitCount = countCartUnits(cart.entries);
   const quoteReady = quoteOrderId === cart.orderId;
 

@@ -55,7 +55,8 @@ export async function readPanelData(
     gte(invoices.issuedAt, start),
     lt(invoices.issuedAt, end),
   );
-  const [selected, items, options, lowSupplies] = await Promise.all([
+  // batch es una sola transacción: una anulación a mitad no descuadra las cifras.
+  const [selected, items, options, lowSupplies] = await db.batch([
     db
       .select({ totalCents: invoices.totalCents, method: payments.method })
       .from(invoices)

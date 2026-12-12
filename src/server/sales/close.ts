@@ -39,7 +39,9 @@ export const closeSchema = z.object({
   revision: z.int().nonnegative(),
   attemptId: uuid,
   lines: cartSchema,
-  discountPercent: discountSchema,
+  // Sin descuento el campo no existe: así un intento guardado antes conserva
+  // su huella y reenviarlo sigue devolviendo la misma factura.
+  discountPercent: discountSchema.transform((value) => value || undefined),
   quoteHash: z.string().regex(/^[0-9a-f]{64}$/),
   customerId: z.int().positive().optional(),
   payment: z.discriminatedUnion("method", [
