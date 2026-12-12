@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { hashPassword } from "../auth/password";
+import { formatContact } from "../site/contact";
 import { createDatabase } from "./client";
 import { getDatabaseCredentials } from "./config";
 import defaultProductImages from "./product-images.json";
@@ -555,9 +556,15 @@ export async function seedDemo(
       await tx
         .update(settings)
         .set({
-          shopName: "La Rosinelda (demostración)",
-          about: "Catálogo, precios e inventario de demostración.",
-          contactText: "Contacto de demostración pendiente de configuración.",
+          shopName: "La Rosinelda",
+          about:
+            "Helados de fruta natural y de paila en Ibarra. Desde 1988, el placer de saborear.",
+          contactText: formatContact({
+            phone: "(06) 264-0108",
+            address: "Yacucalle, Ibarra",
+            hours: "Todos los días, 9:00 a 19:00",
+            note: "",
+          }),
           maxFlavorScoops: 3,
           maxToppings: 2,
           rewardProductId: currentProducts.find(

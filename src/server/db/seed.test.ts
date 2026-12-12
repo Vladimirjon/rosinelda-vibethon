@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { expect, test, vi } from "vitest";
 import { verifyPassword } from "../auth/password";
+import { parseContact } from "../site/contact";
 import * as database from "./client";
 import {
   categories,
@@ -106,7 +107,8 @@ test("carga una base vacía y conserva cantidades y stock al repetir", async () 
       vatBps: 1500,
       rewardProductId: expect.any(Number),
     });
-    expect(config.about).toContain("demostración");
+    expect(config.about).toContain("1988");
+    expect(parseContact(config.contactText).hours).toContain("9:00 a 19:00");
     expect(catalog.map(({ name }) => name)).toEqual(
       expect.arrayContaining(realProductNames),
     );
