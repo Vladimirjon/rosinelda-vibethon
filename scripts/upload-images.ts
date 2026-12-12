@@ -41,6 +41,9 @@ async function main() {
       allowOverwrite: true,
       contentType: "image/webp",
       token,
+    }).catch(() => {
+      // El mensaje del SDK no se muestra: podría incluir datos del acceso.
+      throw new Error(`No se pudo subir ${file}.`);
     });
     images[slug] = blob.url;
   }
