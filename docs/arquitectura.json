@@ -1,0 +1,886 @@
+{
+  "lienzo": {
+    "ancho": 1800,
+    "alto": 1430,
+    "titulo": "La Rosinelda",
+    "subtitulo": "Una sola aplicación web: sitio público y gestión del local contra una base de datos real. Así viaja una venta completa.",
+    "esquina": [
+      "VibeThon 2026, reto Rosinelda",
+      "Plan de arquitectura, diciembre de 2026"
+    ],
+    "leyenda_y": 1100,
+    "titulo_pasos": "Flujo principal: venta completa",
+    "titulo_despliegue": "Despliegue"
+  },
+  "personas": [
+    {
+      "id": "visitante",
+      "x": 560,
+      "nombre": "Visitante",
+      "rol": "conoce el local y la carta",
+      "fuente": "Bases §3, módulo 8"
+    },
+    {
+      "id": "admin",
+      "x": 790,
+      "nombre": "Administrador",
+      "rol": "gestiona todo",
+      "fuente": "Bases §3, módulo 7"
+    },
+    {
+      "id": "cocina-p",
+      "x": 1020,
+      "nombre": "Personal de cocina",
+      "rol": "prepara pedidos (extra)",
+      "fuente": "planificacion/ISSUES.md E-7"
+    },
+    {
+      "id": "cajero",
+      "x": 1250,
+      "nombre": "Cajero",
+      "rol": "vende y consulta",
+      "fuente": "Bases §3, módulo 7"
+    }
+  ],
+  "zonas": [
+    {
+      "id": "github",
+      "x": 40,
+      "y": 400,
+      "w": 250,
+      "h": 150,
+      "titulo": "GitHub",
+      "subtitulo": "repositorio público",
+      "color": "#24292F",
+      "logo": "github",
+      "tinte": 0.03,
+      "estilo": "proveedor",
+      "fuente": "Bases §6"
+    },
+    {
+      "id": "vercel",
+      "x": 330,
+      "y": 200,
+      "w": 1050,
+      "h": 850,
+      "titulo": "Vercel",
+      "subtitulo": "Next.js",
+      "color": "#000000",
+      "logo": "vercel",
+      "tinte": 0.035,
+      "estilo": "proveedor",
+      "fuente": "Bases §4"
+    },
+    {
+      "id": "c1",
+      "dentro": "vercel",
+      "x": 450,
+      "y": 410,
+      "w": 220,
+      "h": 500,
+      "titulo": "Sitio",
+      "subtitulo": "lectura",
+      "color": "#875C38",
+      "estilo": "columna"
+    },
+    {
+      "id": "c2",
+      "dentro": "vercel",
+      "x": 680,
+      "y": 410,
+      "w": 220,
+      "h": 500,
+      "titulo": "Gestión",
+      "subtitulo": "admin",
+      "color": "#BB1F34",
+      "estilo": "columna"
+    },
+    {
+      "id": "c3",
+      "dentro": "vercel",
+      "x": 910,
+      "y": 410,
+      "w": 200,
+      "h": 500,
+      "titulo": "Cocina",
+      "subtitulo": "extra",
+      "color": "#61340E",
+      "estilo": "columna"
+    },
+    {
+      "id": "c4",
+      "dentro": "vercel",
+      "x": 1140,
+      "y": 410,
+      "w": 220,
+      "h": 500,
+      "titulo": "Caja",
+      "subtitulo": "ventas",
+      "color": "#BB1F34",
+      "estilo": "columna"
+    },
+    {
+      "id": "comun",
+      "dentro": "vercel",
+      "x": 350,
+      "y": 935,
+      "w": 1010,
+      "h": 90,
+      "titulo": "Capa común del servidor",
+      "color": "#5B6475",
+      "estilo": "grupo"
+    },
+    {
+      "id": "blob",
+      "x": 1440,
+      "y": 200,
+      "w": 340,
+      "h": 140,
+      "titulo": "Vercel Blob",
+      "subtitulo": "imágenes",
+      "color": "#000000",
+      "logo": "vercel",
+      "tinte": 0.035,
+      "estilo": "proveedor",
+      "fuente": "Bases §4"
+    },
+    {
+      "id": "turso",
+      "x": 1440,
+      "y": 370,
+      "w": 340,
+      "h": 680,
+      "titulo": "Turso",
+      "subtitulo": "libSQL, plan gratis: 16 tablas",
+      "color": "#12A387",
+      "logo": "turso",
+      "tinte": 0.05,
+      "estilo": "proveedor",
+      "fuente": "Bases §4; planificacion/datos.md"
+    }
+  ],
+  "nodos": [
+    {
+      "id": "i-sitio",
+      "x": 560,
+      "y": 280,
+      "color": "#875C38",
+      "glifo": "globe",
+      "etiqueta": [
+        "Sitio público"
+      ],
+      "sub": "sin inicio de sesión",
+      "fuente": "Bases §3, módulo 8"
+    },
+    {
+      "id": "i-panel",
+      "x": 790,
+      "y": 280,
+      "color": "#BB1F34",
+      "glifo": "chart",
+      "etiqueta": [
+        "Panel de",
+        "administración"
+      ],
+      "fuente": "Bases §3, módulos 1, 4, 5, 6"
+    },
+    {
+      "id": "i-cocina",
+      "x": 1020,
+      "y": 280,
+      "color": "#61340E",
+      "glifo": "list",
+      "etiqueta": [
+        "Pantalla de",
+        "cocina"
+      ],
+      "fuente": "planificacion/ISSUES.md E-7"
+    },
+    {
+      "id": "i-caja",
+      "x": 1250,
+      "y": 280,
+      "color": "#BB1F34",
+      "glifo": "phone",
+      "etiqueta": [
+        "Caja",
+        "punto de venta"
+      ],
+      "fuente": "Bases §3, módulo 2"
+    },
+    {
+      "id": "n-carta",
+      "x": 560,
+      "y": 490,
+      "color": "#875C38",
+      "glifo": "pulse",
+      "etiqueta": [
+        "Carta y",
+        "promociones"
+      ],
+      "sub": "leen de la base",
+      "fuente": "Bases §3, módulo 8"
+    },
+    {
+      "id": "n-cifras",
+      "x": 790,
+      "y": 490,
+      "color": "#BB1F34",
+      "glifo": "chart",
+      "etiqueta": [
+        "Cifras del",
+        "día"
+      ],
+      "fuente": "Bases §3, módulo 6"
+    },
+    {
+      "id": "n-facturas",
+      "x": 790,
+      "y": 595,
+      "color": "#BB1F34",
+      "glifo": "list",
+      "etiqueta": [
+        "Facturas y",
+        "anulación"
+      ],
+      "fuente": "Bases §3, módulo 4"
+    },
+    {
+      "id": "n-inventario",
+      "x": 790,
+      "y": 700,
+      "color": "#BB1F34",
+      "glifo": "schema",
+      "etiqueta": [
+        "Inventario",
+        "y recetas"
+      ],
+      "fuente": "Bases §3, módulo 5"
+    },
+    {
+      "id": "n-catalogo",
+      "x": 790,
+      "y": 805,
+      "color": "#BB1F34",
+      "glifo": "code",
+      "etiqueta": [
+        "Catálogo y",
+        "promociones"
+      ],
+      "fuente": "Bases §3, módulo 1"
+    },
+    {
+      "id": "n-cola",
+      "x": 1020,
+      "y": 490,
+      "color": "#61340E",
+      "glifo": "queue",
+      "etiqueta": [
+        "Cola de",
+        "cocina"
+      ],
+      "sub": "estados del pedido",
+      "fuente": "planificacion/datos.md"
+    },
+    {
+      "id": "n-pedido",
+      "x": 1250,
+      "y": 490,
+      "color": "#BB1F34",
+      "glifo": "list",
+      "etiqueta": [
+        "Pedido y",
+        "totales"
+      ],
+      "sub": "IVA incluido",
+      "fuente": "planificacion/PLAN.md"
+    },
+    {
+      "id": "n-pago",
+      "x": 1250,
+      "y": 640,
+      "color": "#BB1F34",
+      "glifo": "check",
+      "etiqueta": [
+        "Pago",
+        "simulado"
+      ],
+      "sub": "cada intento se guarda",
+      "fuente": "Bases §3, módulo 3"
+    },
+    {
+      "id": "n-cierre",
+      "x": 1250,
+      "y": 790,
+      "color": "#BB1F34",
+      "glifo": "bolt",
+      "etiqueta": [
+        "Cierre de",
+        "venta"
+      ],
+      "sub": "una sola transacción",
+      "fuente": "planificacion/datos.md"
+    },
+    {
+      "id": "n-permisos",
+      "x": 560,
+      "y": 990,
+      "color": "#5B6475",
+      "glifo": "shield",
+      "etiqueta": [
+        "Sesión y permisos por rol"
+      ],
+      "lado": "derecha",
+      "tam": 40,
+      "fuente": "Bases §3, módulo 7"
+    },
+    {
+      "id": "n-orm",
+      "x": 940,
+      "y": 990,
+      "color": "#5B6475",
+      "logo": "drizzle",
+      "etiqueta": [
+        "Drizzle ORM + libSQL"
+      ],
+      "lado": "derecha",
+      "tam": 40,
+      "fuente": "planificacion/PLAN.md"
+    },
+    {
+      "id": "n-repo",
+      "x": 165,
+      "y": 475,
+      "color": "#24292F",
+      "glifo": "code",
+      "etiqueta": [
+        "Código y",
+        "commits"
+      ],
+      "fuente": "Bases §6"
+    }
+  ],
+  "chips": [
+    {
+      "dentro": "turso",
+      "x": 1452,
+      "y": 450,
+      "w": 150,
+      "texto": "usuarios",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1612,
+      "y": 450,
+      "w": 150,
+      "texto": "sesiones",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1452,
+      "y": 508,
+      "w": 150,
+      "texto": "categorías",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1612,
+      "y": 508,
+      "w": 150,
+      "texto": "productos",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1452,
+      "y": 566,
+      "w": 150,
+      "texto": "insumos",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1612,
+      "y": 566,
+      "w": 150,
+      "texto": "recetas",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1452,
+      "y": 624,
+      "w": 150,
+      "texto": "movimientos",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1612,
+      "y": 624,
+      "w": 150,
+      "texto": "clientes",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1452,
+      "y": 682,
+      "w": 150,
+      "texto": "pedidos",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1612,
+      "y": 682,
+      "w": 150,
+      "texto": "líneas",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1452,
+      "y": 740,
+      "w": 150,
+      "texto": "opciones",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1612,
+      "y": 740,
+      "w": 150,
+      "texto": "pagos",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1452,
+      "y": 798,
+      "w": 150,
+      "texto": "facturas",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1612,
+      "y": 798,
+      "w": 150,
+      "texto": "folios",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1452,
+      "y": 856,
+      "w": 150,
+      "texto": "promociones",
+      "color": "datos"
+    },
+    {
+      "dentro": "turso",
+      "x": 1612,
+      "y": 856,
+      "w": 150,
+      "texto": "ajustes",
+      "color": "datos"
+    },
+    {
+      "dentro": "blob",
+      "x": 1452,
+      "y": 290,
+      "w": 150,
+      "texto": "catálogo",
+      "color": "datos"
+    },
+    {
+      "dentro": "blob",
+      "x": 1612,
+      "y": 290,
+      "w": 150,
+      "texto": "promociones",
+      "color": "datos"
+    }
+  ],
+  "flechas": [
+    {
+      "id": "f1",
+      "de": "cajero",
+      "a": "i-caja",
+      "ruta": [
+        [
+          1250,
+          158
+        ],
+        [
+          1250,
+          255
+        ]
+      ],
+      "color": "flujo",
+      "paso": 1,
+      "paso_en": [
+        1269,
+        205
+      ],
+      "fuente": "Bases §3, módulo 2"
+    },
+    {
+      "id": "f2",
+      "de": "i-caja",
+      "a": "n-pedido",
+      "ruta": [
+        [
+          1250,
+          350
+        ],
+        [
+          1250,
+          465
+        ]
+      ],
+      "color": "flujo",
+      "paso": 2,
+      "paso_en": [
+        1269,
+        366
+      ],
+      "fuente": "Bases §3, módulo 2"
+    },
+    {
+      "id": "f3",
+      "de": "n-pedido",
+      "a": "n-pago",
+      "ruta": [
+        [
+          1250,
+          577
+        ],
+        [
+          1250,
+          615
+        ]
+      ],
+      "color": "flujo",
+      "paso": 3,
+      "paso_en": [
+        1269,
+        596
+      ],
+      "fuente": "Bases §3, módulo 3"
+    },
+    {
+      "id": "f4",
+      "de": "n-pago",
+      "a": "n-cierre",
+      "ruta": [
+        [
+          1250,
+          727
+        ],
+        [
+          1250,
+          765
+        ]
+      ],
+      "color": "flujo",
+      "paso": 4,
+      "paso_en": [
+        1269,
+        746
+      ],
+      "fuente": "planificacion/datos.md"
+    },
+    {
+      "id": "f5",
+      "de": "n-cierre",
+      "a": "comun",
+      "ruta": [
+        [
+          1250,
+          888
+        ],
+        [
+          1250,
+          933
+        ]
+      ],
+      "color": "flujo",
+      "fuente": "planificacion/datos.md"
+    },
+    {
+      "id": "f6",
+      "de": "comun",
+      "a": "turso",
+      "ruta": [
+        [
+          1360,
+          990
+        ],
+        [
+          1438,
+          990
+        ]
+      ],
+      "color": "flujo",
+      "paso": 5,
+      "paso_en": [
+        1399,
+        968
+      ],
+      "fuente": "planificacion/datos.md"
+    },
+    {
+      "id": "s1",
+      "de": "visitante",
+      "a": "i-sitio",
+      "ruta": [
+        [
+          560,
+          158
+        ],
+        [
+          560,
+          255
+        ]
+      ],
+      "color": "tinta",
+      "fuente": "Bases §3, módulo 8"
+    },
+    {
+      "id": "s2",
+      "de": "admin",
+      "a": "i-panel",
+      "ruta": [
+        [
+          790,
+          158
+        ],
+        [
+          790,
+          255
+        ]
+      ],
+      "color": "tinta",
+      "fuente": "Bases §3, módulo 7"
+    },
+    {
+      "id": "s3",
+      "de": "cocina-p",
+      "a": "i-cocina",
+      "ruta": [
+        [
+          1020,
+          158
+        ],
+        [
+          1020,
+          255
+        ]
+      ],
+      "color": "tinta",
+      "fuente": "planificacion/ISSUES.md E-7"
+    },
+    {
+      "id": "s4",
+      "de": "i-sitio",
+      "a": "n-carta",
+      "ruta": [
+        [
+          560,
+          350
+        ],
+        [
+          560,
+          465
+        ]
+      ],
+      "color": "tinta",
+      "fuente": "Bases §3, módulo 8"
+    },
+    {
+      "id": "s5",
+      "de": "i-panel",
+      "a": "n-cifras",
+      "ruta": [
+        [
+          790,
+          350
+        ],
+        [
+          790,
+          465
+        ]
+      ],
+      "color": "tinta",
+      "fuente": "Bases §3, módulo 6"
+    },
+    {
+      "id": "s6",
+      "de": "i-cocina",
+      "a": "n-cola",
+      "ruta": [
+        [
+          1020,
+          350
+        ],
+        [
+          1020,
+          465
+        ]
+      ],
+      "color": "tinta",
+      "fuente": "planificacion/ISSUES.md E-7"
+    },
+    {
+      "id": "s7",
+      "de": "n-carta",
+      "a": "comun",
+      "ruta": [
+        [
+          560,
+          575
+        ],
+        [
+          560,
+          933
+        ]
+      ],
+      "color": "datos",
+      "fuente": "Bases §3, módulo 8"
+    },
+    {
+      "id": "s8",
+      "de": "n-catalogo",
+      "a": "comun",
+      "ruta": [
+        [
+          790,
+          880
+        ],
+        [
+          790,
+          933
+        ]
+      ],
+      "color": "datos",
+      "fuente": "Bases §3, módulo 1"
+    },
+    {
+      "id": "s9",
+      "de": "n-cola",
+      "a": "comun",
+      "ruta": [
+        [
+          1020,
+          575
+        ],
+        [
+          1020,
+          933
+        ]
+      ],
+      "color": "datos",
+      "fuente": "planificacion/datos.md"
+    },
+    {
+      "id": "s10",
+      "de": "n-catalogo",
+      "a": "blob",
+      "ruta": [
+        [
+          816,
+          805
+        ],
+        [
+          1125,
+          805
+        ],
+        [
+          1125,
+          395
+        ],
+        [
+          1410,
+          395
+        ],
+        [
+          1410,
+          270
+        ],
+        [
+          1438,
+          270
+        ]
+      ],
+      "color": "datos",
+      "fuente": "Bases §4"
+    },
+    {
+      "id": "d1",
+      "de": "github",
+      "a": "vercel",
+      "ruta": [
+        [
+          290,
+          475
+        ],
+        [
+          328,
+          475
+        ]
+      ],
+      "color": "despliegue",
+      "punteada": true,
+      "paso": "D1",
+      "paso_en": [
+        309,
+        452
+      ],
+      "fuente": "Bases §4 y §6"
+    }
+  ],
+  "pasos": [
+    {
+      "n": 1,
+      "color": "flujo",
+      "texto": "El cajero abre la caja con su sesión."
+    },
+    {
+      "n": 2,
+      "color": "flujo",
+      "texto": "El servidor arma el pedido y recalcula los totales con los precios vigentes."
+    },
+    {
+      "n": 3,
+      "color": "flujo",
+      "texto": "Pago simulado: efectivo, tarjeta o transferencia. Cada intento queda guardado."
+    },
+    {
+      "n": 4,
+      "color": "flujo",
+      "texto": "Si el pago se aprueba, el cierre corre en una sola transacción de escritura; si se rechaza, el pedido sigue abierto."
+    },
+    {
+      "n": 5,
+      "color": "flujo",
+      "texto": "Turso guarda pago, factura con su folio, descuento de stock y movimientos, o no guarda nada."
+    }
+  ],
+  "despliegue": [
+    {
+      "n": "D1",
+      "texto": "Cada cambio sube al repositorio público de GitHub y Vercel publica la aplicación."
+    }
+  ],
+  "notas": [
+    "El panel, la cocina y el sitio público leen las mismas tablas: nada está escrito en el código.",
+    "Los tokens de Turso y Blob viven como variables de entorno en Vercel, nunca en el repositorio.",
+    "Pantalla de cocina, constructor de helado y puntos son extras: no cambian este esquema."
+  ],
+  "creditos": "Logos: Simple Icons (CC0)."
+}

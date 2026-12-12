@@ -1,0 +1,21 @@
+name: Tarea
+description: Trabajo planificado con criterio de terminado
+labels: ["tarea"]
+body:
+  - type: textarea
+    id: incluye
+    attributes:
+      label: Qué incluye
+    validations:
+      required: true
+  - type: textarea
+    id: terminado
+    attributes:
+      label: Terminado cuando
+      description: Criterios verificables
+    validations:
+      required: true
+  - type: input
+    id: depende
+    attributes:
+      label: Depende de
