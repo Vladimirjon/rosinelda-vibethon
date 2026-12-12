@@ -152,6 +152,9 @@ export function PaymentDialog({
   const isPendingConfirmation =
     feedback?.kind === "pending_confirmation" && pendingAttempt !== null;
   const isAlreadyInvoiced = feedback?.kind === "already_invoiced";
+  // Mientras no se sepa si el cobro quedó guardado, no se puede salir ni cambiarlo:
+  // editar el pedido crearía otro y permitiría cobrar dos veces.
+  const locked = submitting || isPendingConfirmation;
 
   const canSubmit =
     !submitting &&
@@ -163,6 +166,7 @@ export function PaymentDialog({
     (method !== "CASH" || cashChangeCents !== null);
 
   function selectMethod(nextMethod: PaymentMethod) {
+    if (locked) return;
     setMethod(nextMethod);
     setTransferTouched(false);
     setPendingAttempt(null);
@@ -337,7 +341,7 @@ export function PaymentDialog({
   }
 
   function handleDismiss() {
-    if (submitting) return;
+    if (locked) return;
     if (receipt || isAlreadyInvoiced) {
       setCashText("");
       setTransferRef("");
@@ -368,6 +372,10 @@ export function PaymentDialog({
         event.preventDefault();
         handleDismiss();
       }}
+      // Un segundo Escape cierra el diálogo aunque se cancele el primero.
+      onClose={() => {
+        if (open && locked) dialogRef.current?.showModal();
+      }}
       ref={dialogRef}
     >
       <div className="flex items-center justify-between gap-3 border-b border-beige bg-amarillo px-5 py-4">
@@ -380,7 +388,7 @@ export function PaymentDialog({
         <button
           aria-label="Cerrar pantalla de pago"
           className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg text-marron hover:bg-blanco/50 disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={submitting}
+          disabled={locked}
           onClick={handleDismiss}
           type="button"
         >
@@ -609,6 +617,10 @@ export function PaymentDialog({
                     Confirmación pendiente
                   </p>
                   <p className="text-[15px]">{feedback.message}</p>
+                  <p className="text-[15px]">
+                    No cierres esta pantalla. Si sigue fallando, revisa Facturas
+                    antes de volver a cobrar.
+                  </p>
                 </div>
               </div>
               <div>
@@ -842,7 +854,7 @@ export function PaymentDialog({
 
               <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
                 <Button
-                  disabled={submitting}
+                  disabled={locked}
                   onClick={handleDismiss}
                   variant="secondary"
                 >

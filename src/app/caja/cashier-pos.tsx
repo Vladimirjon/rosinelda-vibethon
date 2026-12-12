@@ -291,13 +291,12 @@ export function CashierPos({
             )}
           </div>
 
-          <div
+          <nav
             aria-label="Categorías"
             className="flex gap-x-2 overflow-x-auto [scrollbar-width:none] border-b border-beige"
-            role="tablist"
           >
             <button
-              aria-selected={selectedCategoryId === null && !query.trim()}
+              aria-pressed={selectedCategoryId === null && !query.trim()}
               className={`inline-flex min-h-12 shrink-0 cursor-pointer items-center border-b-2 px-3 text-[16px] whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none ${
                 selectedCategoryId === null && !query.trim()
                   ? "border-marron font-semibold text-marron"
@@ -307,7 +306,6 @@ export function CashierPos({
                 setSelectedCategoryId(null);
                 setQuery("");
               }}
-              role="tab"
               type="button"
             >
               Todas
@@ -317,7 +315,7 @@ export function CashierPos({
                 selectedCategoryId === category.id && !query.trim();
               return (
                 <button
-                  aria-selected={active}
+                  aria-pressed={active}
                   className={`inline-flex min-h-12 shrink-0 cursor-pointer items-center border-b-2 px-3 text-[16px] whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none ${
                     active
                       ? "border-marron font-semibold text-marron"
@@ -328,14 +326,13 @@ export function CashierPos({
                     setSelectedCategoryId(category.id);
                     setQuery("");
                   }}
-                  role="tab"
                   type="button"
                 >
                   {category.name}
                 </button>
               );
             })}
-          </div>
+          </nav>
         </div>
 
         {visibleProducts.length === 0 ? (
