@@ -5,7 +5,7 @@ import { login, logout } from "../../app/ingresar/actions";
 import { getDatabase } from "../db/client";
 import { sessions, users } from "../db/schema";
 import { requireAdmin, requireUser, signIn } from ".";
-import { hashPassword } from "./password";
+import * as passwords from "./password";
 
 const { jar } = vi.hoisted(() => ({
   jar: { get: vi.fn(), set: vi.fn() },
@@ -33,13 +33,13 @@ beforeAll(async () => {
   await db.insert(users).values([
     {
       username: "cajero",
-      passwordHash: await hashPassword(password),
+      passwordHash: await passwords.hashPassword(password),
       role: "CASHIER",
       active: true,
     },
     {
       username: "admin",
-      passwordHash: await hashPassword(password),
+      passwordHash: await passwords.hashPassword(password),
       role: "ADMIN",
       active: true,
     },
@@ -122,3 +122,46 @@ test("limita intentos consecutivos con el mismo usuario normalizado", async () =
   await expect(signIn(" DESCONOCIDO ", password)).resolves.toBe("limited");
   expect(jar.set).not.toHaveBeenCalled();
 }, 30_000);
+
+test("permite ingresar con una cuenta válida cuando se llena el mapa de intentos", async () => {
+  const now = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
+  const verifyPassword = passwords.verifyPassword;
+  const verify = vi
+    .spyOn(passwords, "verifyPassword")
+    .mockImplementation((value, hash) =>
+      hash ? verifyPassword(value, hash) : Promise.resolve(false),
+    );
+
+  try {
+    for (let index = 0; index < 1024; index += 1) {
+      await expect(
+        signIn(`usuario-inexistente-${index}`, password),
+      ).resolves.toBe("invalid");
+    }
+    await expect(signIn("cajero", password)).resolves.toBe("ok");
+  } finally {
+    verify.mockRestore();
+    now.mockRestore();
+  }
+});
+
+test("cerrar sesión limpia la cookie y redirige si falla el borrado", async () => {
+  await expect(signIn("cajero", password)).resolves.toBe("ok");
+  const [name, token] = jar.set.mock.calls[0];
+  jar.get.mockReturnValue({ value: token });
+  const execute = vi
+    .spyOn(db.$client, "execute")
+    .mockRejectedValueOnce(new Error("Falló el borrado"));
+
+  try {
+    await expect(logout()).rejects.toThrow("Redirección a /ingresar");
+    expect(execute).toHaveBeenCalledOnce();
+    expect(jar.set).toHaveBeenLastCalledWith(
+      name,
+      "",
+      expect.objectContaining({ path: "/", maxAge: 0 }),
+    );
+  } finally {
+    execute.mockRestore();
+  }
+});

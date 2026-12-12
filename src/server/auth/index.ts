@@ -41,7 +41,10 @@ export async function signIn(username: string, password: string) {
       for (const [key, entry] of attempts) {
         if (entry.until <= now) attempts.delete(key);
       }
-      if (attempts.size >= maxTrackedNames) return "limited";
+      if (attempts.size >= maxTrackedNames) {
+        const oldest = attempts.keys().next();
+        if (!oldest.done) attempts.delete(oldest.value);
+      }
     }
     attempt = { count: 0, until: now + attemptWindow };
     attempts.set(name, attempt);
@@ -86,11 +89,16 @@ export async function signIn(username: string, password: string) {
 export async function signOut() {
   const jar = await cookies();
   const tokenHash = sessionHash(jar.get(cookieName)?.value);
-  if (tokenHash) {
-    const db = await getDatabase();
-    await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
+  try {
+    if (tokenHash) {
+      const db = await getDatabase();
+      await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
+    }
+  } catch {
+    // Si falla la base, el cierre local continúa.
+  } finally {
+    jar.set(cookieName, "", { ...cookieOptions(), maxAge: 0 });
   }
-  jar.set(cookieName, "", { ...cookieOptions(), maxAge: 0 });
 }
 
 export async function getCurrentUser() {
