@@ -77,13 +77,13 @@ Los comandos de migración son `pnpm db:generate` y `pnpm db:migrate`. shadcn/ui
 
 ## Credenciales de demostración
 
-En una base migrada, ejecuta `pnpm db:seed` para cargar el catálogo de demostración con precios en centavos e IVA incluido, inventario, recetas, clientes ficticios, promociones y configuración. Puedes repetir la carga y se conserva el stock existente.
+En una base migrada, ejecuta `pnpm db:seed` para cargar el catálogo de demostración con precios en centavos e IVA incluido, inventario, recetas, clientes ficticios, promociones y configuración. Puedes repetir la carga para añadir lo que falte y actualizar las URL de imagen de los productos existentes sin duplicar filas ni tocar el stock.
 
-Las cuentas ficticias son `admin` y `cajero`. Define `SEED_ADMIN_PASSWORD` y `SEED_CASHIER_PASSWORD` en el entorno del comando. El seed toma la conexión de `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` del mismo entorno. Para una base remota, ambas contraseñas son obligatorias.
+Las cuentas ficticias son `admin` y `cajero`. Define `SEED_ADMIN_PASSWORD` y `SEED_CASHIER_PASSWORD` en el entorno del comando. El seed toma la conexión de `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` del mismo entorno. En una base remota, cada contraseña es obligatoria solo cuando falta crear esa cuenta; si ambas cuentas ya existen, la carga corre sin ellas.
 
 Solo en una base local de archivo, la contraseña predeterminada combina el usuario, un guion y el nombre del archivo de base de datos. Para `file:./local.db`, los valores de demostración son `admin-local.db` y `cajero-local.db`. Las contraseñas se aplican al crear las cuentas.
 
-El catálogo y las promociones usan un marcador en `public/demo/`. Cuando exista el almacén de Vercel Blob, cambia `imageUrl` en [seed.ts](src/server/db/seed.ts) para nuevas cargas y actualiza las URL guardadas en las bases ya sembradas.
+Para subir las fotos reales optimizadas (archivos `<slug>.webp`) a Vercel Blob, define `BLOB_READ_WRITE_TOKEN` en `.env.local` o en el entorno y ejecuta `pnpm images:upload <carpeta>`. El script publica cada imagen en `productos/<slug>.webp` y guarda el mapa en [product-images.json](src/server/db/product-images.json). Luego ejecuta `pnpm db:seed`; los productos sin entrada en ese mapa usan el marcador `/demo/marcador.svg` en `public/demo/`.
 
 ## Documentación
 
