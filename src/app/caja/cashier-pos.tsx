@@ -2,6 +2,7 @@
 
 import { Search, ShoppingBasket, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ScoopCup, scoopColor } from "../../components/brand/scoop-cup";
 import { Button } from "../../components/ui/button";
 import { controlClassName } from "../../components/ui/field";
 import { formatUsd } from "../../server/money";
@@ -51,6 +52,10 @@ export function CashierPos({
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [hasInteracted, setHasInteracted] = useState(false);
+
+  // Cada producto agregado deja caer una bola nueva en la copa.
+  const [drops, setDrops] = useState(0);
+  const scoops = drops ? [{ id: drops, color: scoopColor(drops) }] : [];
 
   const quoteSeqRef = useRef(0);
   const mobileOrderDialogRef = useRef<HTMLDialogElement>(null);
@@ -187,11 +192,13 @@ export function CashierPos({
       return;
     }
     setCart((prev) => addCartItem(prev, { productId: product.id, qty: 1 }));
+    setDrops((count) => count + 1);
   }
 
   function handleConfirmBuilder(productId: number, options: CartOption[]) {
     setHasInteracted(true);
     setCart((prev) => addCartItem(prev, { productId, qty: 1, options }));
+    setDrops((count) => count + 1);
     setBuilderProduct(null);
   }
 
@@ -367,6 +374,7 @@ export function CashierPos({
         className="hidden border-l border-beige bg-blanco lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col"
       >
         <OrderPanel
+          cup={<ScoopCup scoops={scoops} />}
           entries={cart.entries}
           onCharge={handleOpenPayment}
           onClear={handleClearCart}
@@ -384,6 +392,8 @@ export function CashierPos({
 
       {!mobileOrderOpen && !paymentOpen && (
         <div className="fixed right-0 bottom-[calc(64px+env(safe-area-inset-bottom))] left-0 z-10 flex items-center justify-between gap-2 border-t border-beige bg-blanco px-3 py-2 md:bottom-0 md:left-[96px] md:px-6 lg:hidden">
+          <ScoopCup className="[--cup:36px]" scoops={scoops} />
+
           <div className="hidden min-w-0 sm:block">
             <p className="text-[13px] text-marron-claro tabular-nums">
               {unitCount === 0
