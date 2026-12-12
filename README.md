@@ -73,11 +73,17 @@ pnpm dev
 
 Abre [la página principal](http://localhost:3000/) y [la ruta de salud](http://localhost:3000/api/salud). En desarrollo, la ruta usa `local.db` si no configuras Turso y devuelve `{"ok":true}` si la consulta funciona. Para usar Turso, copia `.env.example` a `.env.local` y completa las variables de la base de datos.
 
-Los comandos de migración son `pnpm db:generate` y `pnpm db:migrate`. El esquema y los datos de demostración llegan en los siguientes issues. shadcn/ui queda pendiente hasta que se necesite un componente.
+Los comandos de migración son `pnpm db:generate` y `pnpm db:migrate`. shadcn/ui queda pendiente hasta que se necesite un componente.
 
 ## Credenciales de demostración
 
-Pendiente hasta terminar el seed (issue I-03). Aquí se publicarán un usuario administrador y uno cajero, ambos ficticios, para el jurado.
+En una base migrada, ejecuta `pnpm db:seed` para cargar el catálogo de demostración con precios en centavos e IVA incluido, inventario, recetas, clientes ficticios, promociones y configuración. Puedes repetir la carga y se conserva el stock existente.
+
+Las cuentas ficticias son `admin` y `cajero`. Define `SEED_ADMIN_PASSWORD` y `SEED_CASHIER_PASSWORD` en el entorno del comando. El seed toma la conexión de `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` del mismo entorno. Para una base remota, ambas contraseñas son obligatorias.
+
+Solo en una base local de archivo, la contraseña predeterminada combina el usuario, un guion y el nombre del archivo de base de datos. Para `file:./local.db`, los valores de demostración son `admin-local.db` y `cajero-local.db`. Las contraseñas se aplican al crear las cuentas.
+
+El catálogo y las promociones usan un marcador en `public/demo/`. Cuando exista el almacén de Vercel Blob, cambia `imageUrl` en [seed.ts](src/server/db/seed.ts) para nuevas cargas y actualiza las URL guardadas en las bases ya sembradas.
 
 ## Documentación
 

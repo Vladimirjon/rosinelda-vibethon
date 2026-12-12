@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/libsql";
 import { getDatabaseCredentials } from "./config";
 import * as schema from "./schema";
 
-async function createDatabase() {
+export async function createDatabase() {
   const client = createClient(getDatabaseCredentials());
   try {
     await client.execute("PRAGMA foreign_keys = ON");
