@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { OfflineNotice } from "../../components/offline-notice";
 import { Button, buttonClassName } from "../../components/ui/button";
 import {
   Field,
@@ -392,6 +393,7 @@ export function PaymentDialog({
       }}
       ref={dialogRef}
     >
+      {open && <OfflineNotice />}
       <div className="flex items-center justify-between gap-3 border-b border-beige bg-amarillo px-5 py-4">
         <h2
           className="font-serif text-[26px] leading-tight text-marron"

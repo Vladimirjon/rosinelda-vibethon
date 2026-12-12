@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { OfflineNotice } from "../components/offline-notice";
 import { siteUrl } from "../server/site/url";
 import "./globals.css";
 
@@ -29,7 +30,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="es-EC"
       className={`${sourceSans.variable} ${youngSerif.variable}`}
     >
-      <body className="bg-blanco font-sans text-marron">{children}</body>
+      <body className="bg-blanco font-sans text-marron">
+        <OfflineNotice />
+        {children}
+      </body>
     </html>
   );
 }
