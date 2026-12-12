@@ -28,6 +28,8 @@ export type ClientCloseSaleInput = {
   revision: number;
   attemptId: string;
   lines: CartLine[];
+  discountPercent?: number;
+  customerId?: number;
   quoteHash: string;
   payment: ClientPaymentInput;
 };
@@ -67,6 +69,8 @@ const closeInputSchema = z.object({
   revision: z.number(),
   attemptId: z.string(),
   lines: linesInputSchema,
+  discountPercent: z.number().optional(),
+  customerId: z.number().optional(),
   quoteHash: z.string(),
   payment: z.discriminatedUnion("method", [
     z.object({ method: z.literal("CASH"), receivedCents: z.number() }),
@@ -123,13 +127,15 @@ function formatCloseValidationError(error: z.ZodError): {
 
 export async function quoteCartAction(
   rawLines: unknown,
+  rawDiscount?: unknown,
 ): Promise<QuoteActionResult> {
   await requireUser();
 
   try {
     const parsed = linesInputSchema.parse(rawLines);
     const db = await getDatabase();
-    const quote = await quoteCart(db, parsed);
+    const discount = z.number().optional().parse(rawDiscount);
+    const quote = await quoteCart(db, parsed, discount);
     return { ok: true, quote };
   } catch (error) {
     unstable_rethrow(error);
@@ -184,6 +190,8 @@ export async function closeSaleAction(
     revision: parsed.revision,
     attemptId: parsed.attemptId,
     lines: parsed.lines,
+    discountPercent: parsed.discountPercent,
+    customerId: parsed.customerId,
     quoteHash: parsed.quoteHash,
     payment: parsed.payment,
   };

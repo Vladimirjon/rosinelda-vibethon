@@ -1105,3 +1105,49 @@ test("un cajero no anula, sin motivo no se anula y un folio ajeno no existe", as
     voidInvoice(db, { adminId: 3, folio: 99, reason: "Prueba" }),
   ).resolves.toEqual({ status: "not_found" });
 });
+
+test("el descuento y el cliente quedan en la factura y cuadran al centavo", async () => {
+  const lines = [{ productId: 7, qty: 1 }, ...basic];
+  await db.update(products).set({ active: true });
+  await db.insert(recipeItems).values({ productId: 7, supplyId: 1, qty: 1 });
+  const quote = await quoteCart(db, lines, 10);
+  // 100 + 4 con 10 %: descuento 10 + 0, total 94.
+  expect(quote).toMatchObject({ discountCents: 10, totalCents: 94 });
+  expect(quote.subtotalCents + quote.vatCents).toBe(quote.totalCents);
+
+  await expect(
+    closeSale(db, {
+      ...(await request(lines)),
+      discountPercent: 10,
+      customerId: 1,
+      quoteHash: quote.quoteHash,
+      payment: { method: "CASH", receivedCents: 94 },
+    }),
+  ).resolves.toMatchObject({ status: "approved", totalCents: 94 });
+
+  const saved = await snapshot();
+  expect(saved.invoices[0]).toMatchObject({
+    discountCents: 10,
+    totalCents: 94,
+    buyerName: "Cliente de prueba",
+  });
+  expect(saved.items.map(({ discountCents }) => discountCents)).toEqual([
+    10, 0,
+  ]);
+});
+
+test("rechaza un descuento fuera de rango y un total cotizado sin él", async () => {
+  await expect(quoteCart(db, basic, 101)).rejects.toThrow(ZodError);
+  const input = await request();
+  await expect(
+    closeSale(db, { ...input, discountPercent: 50 }),
+  ).resolves.toMatchObject({ status: "conflict", reason: "price_changed" });
+});
+
+test("un intento guardado sin descuento se reconoce aunque se reenvíe con 0", async () => {
+  const input = await request();
+  const first = await closeSale(db, input);
+  await expect(
+    closeSale(db, { ...input, discountPercent: 0 }),
+  ).resolves.toEqual(first);
+});

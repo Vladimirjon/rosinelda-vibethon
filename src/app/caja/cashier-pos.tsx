@@ -25,12 +25,14 @@ import { ProductTile } from "./product-tile";
 import type { PosProduct, PosSettings } from "./types";
 
 export function CashierPos({
+  customers,
   sellableProducts,
   containers,
   flavors,
   toppings,
   settings,
 }: {
+  customers: readonly { id: number; name: string }[];
   sellableProducts: readonly PosProduct[];
   containers: readonly PosProduct[];
   flavors: readonly PosProduct[];
@@ -56,6 +58,8 @@ export function CashierPos({
   // Cada producto agregado deja caer una bola nueva en la copa.
   const [drops, setDrops] = useState(0);
   const scoops = drops ? [{ id: drops, color: scoopColor(drops) }] : [];
+
+  const [discount, setDiscount] = useState(0);
 
   const quoteSeqRef = useRef(0);
   const mobileOrderDialogRef = useRef<HTMLDialogElement>(null);
@@ -129,7 +133,10 @@ export function CashierPos({
       setQuoteError(null);
 
       try {
-        const result = await quoteCartAction(toCartLines(targetCart.entries));
+        const result = await quoteCartAction(
+          toCartLines(targetCart.entries),
+          discount,
+        );
         if (quoteSeqRef.current !== seq) return null;
 
         if (result.ok) {
@@ -155,12 +162,17 @@ export function CashierPos({
         }
       }
     },
-    [],
+    [discount],
   );
 
   useEffect(() => {
     void requestQuote(cart);
   }, [cart, requestQuote]);
+
+  // Un pedido vacío no conserva el descuento del anterior.
+  useEffect(() => {
+    if (cart.entries.length === 0) setDiscount(0);
+  }, [cart.entries.length]);
 
   const unitCount = countCartUnits(cart.entries);
   const quoteReady = quoteOrderId === cart.orderId;
@@ -228,6 +240,7 @@ export function CashierPos({
   function handleClearCart() {
     setHasInteracted(true);
     setCart(createEmptyCart());
+    setDiscount(0);
   }
 
   function handleOpenPayment() {
@@ -242,6 +255,7 @@ export function CashierPos({
     setPaymentOpen(false);
     setMobileOrderOpen(false);
     setCart(createEmptyCart());
+    setDiscount(0);
   }
 
   async function handlePriceChanged() {
@@ -377,8 +391,10 @@ export function CashierPos({
           cup={<ScoopCup scoops={scoops} />}
           entries={cart.entries}
           onCharge={handleOpenPayment}
+          discount={discount}
           onClear={handleClearCart}
           onDecrement={handleDecrement}
+          onDiscount={setDiscount}
           onIncrement={handleIncrement}
           onRemove={handleRemove}
           onRetryQuote={() => void requestQuote(cart)}
@@ -446,9 +462,11 @@ export function CashierPos({
           <OrderPanel
             entries={cart.entries}
             onCharge={handleOpenPayment}
+            discount={discount}
             onClear={handleClearCart}
             onClose={() => setMobileOrderOpen(false)}
             onDecrement={handleDecrement}
+            onDiscount={setDiscount}
             onIncrement={handleIncrement}
             onRemove={handleRemove}
             onRetryQuote={() => void requestQuote(cart)}
@@ -472,6 +490,8 @@ export function CashierPos({
       />
 
       <PaymentDialog
+        customers={customers}
+        discountPercent={discount}
         entries={cart.entries}
         onClose={() => setPaymentOpen(false)}
         onNewSale={handleNewSale}

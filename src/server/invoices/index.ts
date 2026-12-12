@@ -95,7 +95,7 @@ export async function readInvoice(folio: number) {
       name: item.nameSnapshot ?? "Producto",
       qty: item.qty,
       unitCents,
-      amountCents: unitCents * item.qty - item.discountCents,
+      amountCents: unitCents * item.qty,
       extras: extras.map((extra) => ({
         id: extra.productId,
         name: extra.name ?? "Opción",

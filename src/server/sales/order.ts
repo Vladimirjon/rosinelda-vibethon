@@ -106,7 +106,7 @@ export async function saveOrder(
         qty: line.qty,
         nameSnapshot: approved ? line.name : null,
         priceCentsSnapshot: approved ? line.unitPriceCents : null,
-        discountCents: 0,
+        discountCents: line.discountCents,
         isReward: false,
       })),
     )

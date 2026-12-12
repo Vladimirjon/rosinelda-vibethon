@@ -24,6 +24,9 @@ export default async function InvoicePage({
   const { invoice, lines } = data;
   const vat = `${invoice.vatBps / 100} %`;
   const totals = [
+    ...(invoice.discountCents
+      ? [{ label: "Descuento aplicado", cents: -invoice.discountCents }]
+      : []),
     { label: "Subtotal sin IVA", cents: invoice.subtotalCents },
     { label: `IVA ${vat}`, cents: invoice.vatCents },
   ];

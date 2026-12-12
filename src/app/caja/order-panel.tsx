@@ -8,15 +8,20 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { Button } from "../../components/ui/button";
+import { Select } from "../../components/ui/field";
 import { formatUsd } from "../../server/money";
 import type { QuoteData } from "./actions";
 import { type CartEntry, countCartUnits, formatVatPercent } from "./cart";
 import type { PosProduct } from "./types";
 
+const DISCOUNTS = [0, 5, 10, 15, 20, 50, 100];
+
 export function OrderPanel({
   cup,
+  discount,
+  onDiscount,
   entries,
   quote,
   quoteReady,
@@ -33,6 +38,8 @@ export function OrderPanel({
   showChargeButton = true,
 }: {
   cup?: ReactNode;
+  discount: number;
+  onDiscount: (percent: number) => void;
   entries: readonly CartEntry[];
   quote: QuoteData | null;
   quoteReady: boolean;
@@ -49,6 +56,8 @@ export function OrderPanel({
   showChargeButton?: boolean;
 }) {
   const unitCount = countCartUnits(entries);
+  // El panel existe dos veces (lateral y celular): cada uno con su id.
+  const discountId = useId();
   const canCharge =
     entries.length > 0 &&
     quote !== null &&
@@ -216,7 +225,35 @@ export function OrderPanel({
       </div>
 
       <div className="grid gap-3 border-t border-beige bg-blanco px-5 py-4">
+        <label
+          className="flex items-center justify-between gap-3 text-[15px] text-marron-claro"
+          htmlFor={discountId}
+        >
+          Descuento
+          <Select
+            className="!w-44 tabular-nums"
+            disabled={entries.length === 0}
+            id={discountId}
+            onChange={(event) => onDiscount(Number(event.target.value))}
+            value={discount}
+          >
+            {DISCOUNTS.map((percent) => (
+              <option key={percent} value={percent}>
+                {percent ? `${percent} %` : "Sin descuento"}
+              </option>
+            ))}
+          </Select>
+        </label>
+
         <dl className="grid gap-1.5 text-[15px]">
+          {quote && quoteReady && quote.discountCents > 0 && (
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="text-marron-claro">Ahorro</dt>
+              <dd className="font-semibold text-marron tabular-nums">
+                {formatUsd(-quote.discountCents)}
+              </dd>
+            </div>
+          )}
           <div className="flex items-baseline justify-between gap-2">
             <dt className="text-marron-claro">Subtotal</dt>
             <dd className="font-semibold text-marron tabular-nums">

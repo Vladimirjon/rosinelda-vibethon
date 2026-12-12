@@ -44,6 +44,9 @@ export const cartSchema = z
 
 export type CartLine = z.input<typeof cartSchema>[number];
 
+/** Descuento sobre el pedido, en porcentaje entero. */
+export const discountSchema = z.int().min(0).max(100).default(0);
+
 export function hash(value: unknown) {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
@@ -103,6 +106,7 @@ function validateOptions(
 export async function readQuote(
   db: Pick<SalesDb, "select">,
   lines: z.output<typeof cartSchema>,
+  discountPercent = 0,
 ) {
   const ids = [
     ...new Set(
@@ -151,6 +155,10 @@ export async function readQuote(
       name: product.name,
       unitPriceCents: product.priceCents,
       amountCents: (product.priceCents + optionCost) * qty,
+      // Se redondea por línea: la factura suma exactamente lo que se guarda.
+      discountCents: Math.round(
+        ((product.priceCents + optionCost) * qty * discountPercent) / 100,
+      ),
       options: selected.map(({ product, qty }) => ({
         productId: product.id,
         qty,
@@ -161,12 +169,19 @@ export async function readQuote(
   });
   const vatBps = config.vatBps;
   const totals = calculateTotals(
-    quotedLines.map(({ amountCents }) => ({ grossCents: amountCents })),
+    quotedLines.map(({ amountCents, discountCents }) => ({
+      grossCents: amountCents,
+      discountCents,
+    })),
     vatBps,
   );
   const quote = {
     lines: quotedLines,
     ...totals,
+    discountCents: quotedLines.reduce(
+      (sum, line) => sum + line.discountCents,
+      0,
+    ),
     vatBps,
     quoteHash: hash({ lines: quotedLines, vatBps }),
   };
@@ -177,6 +192,11 @@ export async function readQuote(
   };
 }
 
-export async function quoteCart(db: SalesDb, lines: readonly CartLine[]) {
-  return (await readQuote(db, cartSchema.parse(lines))).quote;
+export async function quoteCart(
+  db: SalesDb,
+  lines: readonly CartLine[],
+  discountPercent?: number,
+) {
+  const percent = discountSchema.parse(discountPercent);
+  return (await readQuote(db, cartSchema.parse(lines), percent)).quote;
 }
