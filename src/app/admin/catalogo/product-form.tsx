@@ -2,7 +2,7 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button, buttonClassName } from "../../../components/ui/button";
 import {
   CheckboxField,
@@ -75,6 +75,15 @@ export function ProductForm({
     }
   }, [state]);
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.status === "error") {
+      formRef.current
+        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        ?.focus();
+    }
+  }, [state]);
+
   const errors = state.fieldErrors;
   const hasExistingPhoto = hasProductImage(currentImageUrl);
   const kindLocked = mode === "edit" && usedInSales;
@@ -110,7 +119,7 @@ export function ProductForm({
         <StatusNotice message={state.message} tone="warning" />
       )}
 
-      <form action={formAction} className="grid gap-5" noValidate>
+      <form action={formAction} className="grid gap-5" noValidate ref={formRef}>
         <Field error={errors.name} htmlFor="name" label="Nombre">
           <Input
             aria-describedby={fieldDescribedBy("name", {

@@ -33,6 +33,12 @@ vi.mock("next/cache", () => ({
   revalidatePath: revalidatePathMock,
 }));
 vi.mock("next/navigation", () => ({
+  // Como en Next: las redirecciones y el 404 siguen su camino.
+  unstable_rethrow: (error: unknown) => {
+    if (error instanceof Error && /^(Redirección|404)/.test(error.message)) {
+      throw error;
+    }
+  },
   notFound: () => {
     throw new Error("404");
   },

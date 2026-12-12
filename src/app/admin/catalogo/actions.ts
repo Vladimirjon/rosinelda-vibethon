@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "../../../server/auth";
 import {
@@ -65,12 +65,10 @@ async function parseSubmission(formData: FormData) {
   };
 }
 
-export async function createProductAction(
+async function createProduct(
   _prevState: ProductFormState,
   formData: FormData,
 ): Promise<ProductFormState> {
-  await requireAdmin();
-
   const submission = await parseSubmission(formData);
   if (!submission.ok) {
     return {
@@ -123,13 +121,11 @@ export async function createProductAction(
   redirect("/admin/catalogo?guardado=1");
 }
 
-export async function updateProductAction(
+async function updateProduct(
   productId: number,
   _prevState: ProductFormState,
   formData: FormData,
 ): Promise<ProductFormState> {
-  await requireAdmin();
-
   const submission = await parseSubmission(formData);
   if (!submission.ok) {
     return {
@@ -177,7 +173,9 @@ export async function updateProductAction(
     };
   }
 
-  let imageUrl = submission.data.removeImage ? "" : current.product.imageUrl;
+  // Quitar la foto solo aplica si no se eligió otra: si la subida falla, se conserva.
+  const removing = submission.data.removeImage && !submission.image;
+  let imageUrl = removing ? "" : current.product.imageUrl;
   let photoFailure: PhotoUploadFailure | undefined;
   if (submission.image) {
     const upload = await uploadProductImage(
@@ -216,6 +214,42 @@ export async function updateProductAction(
     };
   }
   redirect("/admin/catalogo?guardado=1");
+}
+
+function saveFailed(formData: FormData): ProductFormState {
+  return {
+    status: "error",
+    message: "No se pudo guardar. Revisa la conexión e intenta de nuevo.",
+    fieldErrors: {},
+    values: readFormValues(formData),
+  };
+}
+
+export async function createProductAction(
+  _prevState: ProductFormState,
+  formData: FormData,
+): Promise<ProductFormState> {
+  await requireAdmin();
+  try {
+    return await createProduct(_prevState, formData);
+  } catch (error) {
+    unstable_rethrow(error);
+    return saveFailed(formData);
+  }
+}
+
+export async function updateProductAction(
+  productId: number,
+  _prevState: ProductFormState,
+  formData: FormData,
+): Promise<ProductFormState> {
+  await requireAdmin();
+  try {
+    return await updateProduct(productId, _prevState, formData);
+  } catch (error) {
+    unstable_rethrow(error);
+    return saveFailed(formData);
+  }
 }
 
 export async function toggleProductActiveAction(
