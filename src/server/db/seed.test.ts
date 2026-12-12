@@ -75,7 +75,7 @@ test("carga una base vacía y conserva cantidades y stock al repetir", async () 
   vi.stubEnv("SEED_CASHIER_PASSWORD", cashierPassword);
 
   await withTempDatabase(async (db) => {
-    await seedDemo();
+    await seedDemo({});
 
     const counts = () =>
       Promise.all(
@@ -172,7 +172,7 @@ test("carga una base vacía y conserva cantidades y stock al repetir", async () 
     });
 
     const before = await counts();
-    await seedDemo();
+    await seedDemo({});
     expect(await counts()).toEqual(before);
     const [remaining] = await db
       .select()
