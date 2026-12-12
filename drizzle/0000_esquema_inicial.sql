@@ -43,6 +43,11 @@ CREATE TABLE `invoices` (
 	FOREIGN KEY (`order_id`,`payment_id`) REFERENCES `payments`(`order_id`,`id`) ON UPDATE restrict ON DELETE restrict,
 	CONSTRAINT "invoices_number" CHECK("invoices"."number" > 0),
 	CONSTRAINT "invoices_issued_at" CHECK(typeof("invoices"."issued_at") = 'integer'),
+	CONSTRAINT "invoices_issuer_name" CHECK(length(trim("invoices"."issuer_name", char(9, 10, 11, 12, 13, 32))) > 0),
+	CONSTRAINT "invoices_issuer_demo_ruc" CHECK(length(trim("invoices"."issuer_demo_ruc", char(9, 10, 11, 12, 13, 32))) > 0),
+	CONSTRAINT "invoices_buyer_name" CHECK(length(trim("invoices"."buyer_name", char(9, 10, 11, 12, 13, 32))) > 0),
+	CONSTRAINT "invoices_buyer_demo_document" CHECK("invoices"."buyer_demo_document" is null or length(trim("invoices"."buyer_demo_document", char(9, 10, 11, 12, 13, 32))) > 0),
+	CONSTRAINT "invoices_qr_token" CHECK(length(trim("invoices"."qr_token", char(9, 10, 11, 12, 13, 32))) > 0),
 	CONSTRAINT "invoices_vat_bps" CHECK(typeof("invoices"."vat_bps") = 'integer' and "invoices"."vat_bps" >= 0 and "invoices"."vat_bps" <= 10000),
 	CONSTRAINT "invoices_discount" CHECK(typeof("invoices"."discount_cents") = 'integer' and "invoices"."discount_cents" >= 0),
 	CONSTRAINT "invoices_subtotal" CHECK(typeof("invoices"."subtotal_cents") = 'integer' and "invoices"."subtotal_cents" >= 0),
@@ -70,6 +75,8 @@ CREATE TABLE `order_item_options` (
 	FOREIGN KEY (`order_item_id`) REFERENCES `order_items`(`id`) ON UPDATE restrict ON DELETE restrict,
 	FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE restrict ON DELETE restrict,
 	CONSTRAINT "order_item_options_qty" CHECK(typeof("order_item_options"."qty_per_unit") = 'integer' and "order_item_options"."qty_per_unit" >= 1),
+	CONSTRAINT "order_item_options_snapshot" CHECK(("order_item_options"."name_snapshot" is null) = ("order_item_options"."price_cents_snapshot" is null)
+        and ("order_item_options"."name_snapshot" is null or length(trim("order_item_options"."name_snapshot", char(9, 10, 11, 12, 13, 32))) > 0)),
 	CONSTRAINT "order_item_options_price" CHECK("order_item_options"."price_cents_snapshot" is null or typeof("order_item_options"."price_cents_snapshot") = 'integer' and "order_item_options"."price_cents_snapshot" >= 0)
 );
 --> statement-breakpoint
@@ -85,6 +92,8 @@ CREATE TABLE `order_items` (
 	FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE restrict ON DELETE restrict,
 	FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE restrict ON DELETE restrict,
 	CONSTRAINT "order_items_qty" CHECK(typeof("order_items"."qty") = 'integer' and "order_items"."qty" >= 1),
+	CONSTRAINT "order_items_snapshot" CHECK(("order_items"."name_snapshot" is null) = ("order_items"."price_cents_snapshot" is null)
+        and ("order_items"."name_snapshot" is null or length(trim("order_items"."name_snapshot", char(9, 10, 11, 12, 13, 32))) > 0)),
 	CONSTRAINT "order_items_price" CHECK("order_items"."price_cents_snapshot" is null or typeof("order_items"."price_cents_snapshot") = 'integer' and "order_items"."price_cents_snapshot" >= 0),
 	CONSTRAINT "order_items_discount" CHECK(typeof("order_items"."discount_cents") = 'integer' and "order_items"."discount_cents" >= 0),
 	CONSTRAINT "order_items_reward" CHECK("order_items"."is_reward" = 0 or ("order_items"."is_reward" = 1 and "order_items"."qty" = 1))
@@ -136,6 +145,7 @@ CREATE TABLE `payments` (
     and substr("payments"."id", 24, 1) = '-'
     and length(replace("payments"."id", '-', '')) = 32
     and replace("payments"."id", '-', '') not glob '*[^0-9a-f]*'),
+	CONSTRAINT "payments_request_hash" CHECK(length(trim("payments"."request_hash", char(9, 10, 11, 12, 13, 32))) > 0),
 	CONSTRAINT "payments_method" CHECK("payments"."method" in ('CASH', 'CARD', 'TRANSFER', 'REWARD')),
 	CONSTRAINT "payments_amount" CHECK(typeof("payments"."amount_cents") = 'integer' and "payments"."amount_cents" >= 0),
 	CONSTRAINT "payments_cash" CHECK((
@@ -145,14 +155,14 @@ CREATE TABLE `payments` (
       or ("payments"."cash_received_cents" is not null and "payments"."cash_received_cents" >= "payments"."amount_cents")
     )),
 	CONSTRAINT "payments_transfer" CHECK((
-      "payments"."transfer_demo_ref" is null or ("payments"."method" = 'TRANSFER' and length(trim("payments"."transfer_demo_ref")) > 0)
+      "payments"."transfer_demo_ref" is null or ("payments"."method" = 'TRANSFER' and length(trim("payments"."transfer_demo_ref", char(9, 10, 11, 12, 13, 32))) > 0)
     ) and (
       "payments"."method" <> 'TRANSFER' or "payments"."status" <> 'APPROVED' or "payments"."transfer_demo_ref" is not null
     )),
 	CONSTRAINT "payments_status" CHECK((
       "payments"."status" = 'APPROVED' and "payments"."rejection_code" is null
     ) or (
-      "payments"."status" = 'REJECTED' and "payments"."rejection_code" is not null and length(trim("payments"."rejection_code")) > 0
+      "payments"."status" = 'REJECTED' and "payments"."rejection_code" is not null and length(trim("payments"."rejection_code", char(9, 10, 11, 12, 13, 32))) > 0
     )),
 	CONSTRAINT "payments_reward" CHECK("payments"."method" <> 'REWARD' or ("payments"."amount_cents" = 0 and "payments"."status" = 'APPROVED')),
 	CONSTRAINT "payments_created_at" CHECK(typeof("payments"."created_at") = 'integer')
@@ -269,7 +279,7 @@ CREATE TABLE `users` (
 	`password_hash` text NOT NULL,
 	`role` text NOT NULL,
 	`active` integer NOT NULL,
-	CONSTRAINT "users_username" CHECK(length("users"."username") > 0 and "users"."username" = lower(trim("users"."username"))),
+	CONSTRAINT "users_username" CHECK(length(trim("users"."username", char(9, 10, 11, 12, 13, 32))) > 0 and "users"."username" = lower(trim("users"."username", char(9, 10, 11, 12, 13, 32)))),
 	CONSTRAINT "users_role" CHECK("users"."role" in ('ADMIN', 'CASHIER')),
 	CONSTRAINT "users_active" CHECK("users"."active" in (0, 1))
 );

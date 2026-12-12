@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "a881e039-91f7-4f17-aa3b-9187bff2200c",
+  "id": "94d0613b-9b97-49be-b27e-b818c638f0ac",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "categories": {
@@ -323,6 +323,26 @@
           "name": "invoices_issued_at",
           "value": "typeof(\"invoices\".\"issued_at\") = 'integer'"
         },
+        "invoices_issuer_name": {
+          "name": "invoices_issuer_name",
+          "value": "length(trim(\"invoices\".\"issuer_name\", char(9, 10, 11, 12, 13, 32))) > 0"
+        },
+        "invoices_issuer_demo_ruc": {
+          "name": "invoices_issuer_demo_ruc",
+          "value": "length(trim(\"invoices\".\"issuer_demo_ruc\", char(9, 10, 11, 12, 13, 32))) > 0"
+        },
+        "invoices_buyer_name": {
+          "name": "invoices_buyer_name",
+          "value": "length(trim(\"invoices\".\"buyer_name\", char(9, 10, 11, 12, 13, 32))) > 0"
+        },
+        "invoices_buyer_demo_document": {
+          "name": "invoices_buyer_demo_document",
+          "value": "\"invoices\".\"buyer_demo_document\" is null or length(trim(\"invoices\".\"buyer_demo_document\", char(9, 10, 11, 12, 13, 32))) > 0"
+        },
+        "invoices_qr_token": {
+          "name": "invoices_qr_token",
+          "value": "length(trim(\"invoices\".\"qr_token\", char(9, 10, 11, 12, 13, 32))) > 0"
+        },
         "invoices_vat_bps": {
           "name": "invoices_vat_bps",
           "value": "typeof(\"invoices\".\"vat_bps\") = 'integer' and \"invoices\".\"vat_bps\" >= 0 and \"invoices\".\"vat_bps\" <= 10000"
@@ -435,6 +455,10 @@
         "order_item_options_qty": {
           "name": "order_item_options_qty",
           "value": "typeof(\"order_item_options\".\"qty_per_unit\") = 'integer' and \"order_item_options\".\"qty_per_unit\" >= 1"
+        },
+        "order_item_options_snapshot": {
+          "name": "order_item_options_snapshot",
+          "value": "(\"order_item_options\".\"name_snapshot\" is null) = (\"order_item_options\".\"price_cents_snapshot\" is null)\n        and (\"order_item_options\".\"name_snapshot\" is null or length(trim(\"order_item_options\".\"name_snapshot\", char(9, 10, 11, 12, 13, 32))) > 0)"
         },
         "order_item_options_price": {
           "name": "order_item_options_price",
@@ -554,6 +578,10 @@
         "order_items_qty": {
           "name": "order_items_qty",
           "value": "typeof(\"order_items\".\"qty\") = 'integer' and \"order_items\".\"qty\" >= 1"
+        },
+        "order_items_snapshot": {
+          "name": "order_items_snapshot",
+          "value": "(\"order_items\".\"name_snapshot\" is null) = (\"order_items\".\"price_cents_snapshot\" is null)\n        and (\"order_items\".\"name_snapshot\" is null or length(trim(\"order_items\".\"name_snapshot\", char(9, 10, 11, 12, 13, 32))) > 0)"
         },
         "order_items_price": {
           "name": "order_items_price",
@@ -824,6 +852,10 @@
           "name": "payments_id",
           "value": "length(\"payments\".\"id\") = 36\n    and substr(\"payments\".\"id\", 9, 1) = '-'\n    and substr(\"payments\".\"id\", 14, 1) = '-'\n    and substr(\"payments\".\"id\", 19, 1) = '-'\n    and substr(\"payments\".\"id\", 24, 1) = '-'\n    and length(replace(\"payments\".\"id\", '-', '')) = 32\n    and replace(\"payments\".\"id\", '-', '') not glob '*[^0-9a-f]*'"
         },
+        "payments_request_hash": {
+          "name": "payments_request_hash",
+          "value": "length(trim(\"payments\".\"request_hash\", char(9, 10, 11, 12, 13, 32))) > 0"
+        },
         "payments_method": {
           "name": "payments_method",
           "value": "\"payments\".\"method\" in ('CASH', 'CARD', 'TRANSFER', 'REWARD')"
@@ -838,11 +870,11 @@
         },
         "payments_transfer": {
           "name": "payments_transfer",
-          "value": "(\n      \"payments\".\"transfer_demo_ref\" is null or (\"payments\".\"method\" = 'TRANSFER' and length(trim(\"payments\".\"transfer_demo_ref\")) > 0)\n    ) and (\n      \"payments\".\"method\" <> 'TRANSFER' or \"payments\".\"status\" <> 'APPROVED' or \"payments\".\"transfer_demo_ref\" is not null\n    )"
+          "value": "(\n      \"payments\".\"transfer_demo_ref\" is null or (\"payments\".\"method\" = 'TRANSFER' and length(trim(\"payments\".\"transfer_demo_ref\", char(9, 10, 11, 12, 13, 32))) > 0)\n    ) and (\n      \"payments\".\"method\" <> 'TRANSFER' or \"payments\".\"status\" <> 'APPROVED' or \"payments\".\"transfer_demo_ref\" is not null\n    )"
         },
         "payments_status": {
           "name": "payments_status",
-          "value": "(\n      \"payments\".\"status\" = 'APPROVED' and \"payments\".\"rejection_code\" is null\n    ) or (\n      \"payments\".\"status\" = 'REJECTED' and \"payments\".\"rejection_code\" is not null and length(trim(\"payments\".\"rejection_code\")) > 0\n    )"
+          "value": "(\n      \"payments\".\"status\" = 'APPROVED' and \"payments\".\"rejection_code\" is null\n    ) or (\n      \"payments\".\"status\" = 'REJECTED' and \"payments\".\"rejection_code\" is not null and length(trim(\"payments\".\"rejection_code\", char(9, 10, 11, 12, 13, 32))) > 0\n    )"
         },
         "payments_reward": {
           "name": "payments_reward",
@@ -1536,7 +1568,7 @@
       "checkConstraints": {
         "users_username": {
           "name": "users_username",
-          "value": "length(\"users\".\"username\") > 0 and \"users\".\"username\" = lower(trim(\"users\".\"username\"))"
+          "value": "length(trim(\"users\".\"username\", char(9, 10, 11, 12, 13, 32))) > 0 and \"users\".\"username\" = lower(trim(\"users\".\"username\", char(9, 10, 11, 12, 13, 32)))"
         },
         "users_role": {
           "name": "users_role",
