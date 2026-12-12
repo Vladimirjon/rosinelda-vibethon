@@ -3,13 +3,13 @@ import { StaffPage } from "../../components/staff/staff-page";
 import { requireUser } from "../../server/auth";
 import { listActiveCatalogProducts } from "../../server/catalog";
 import { getDatabase } from "../../server/db/client";
-import { settings } from "../../server/db/schema";
+import { customers, settings } from "../../server/db/schema";
 import { CashierPos } from "./cashier-pos";
 
 export default async function CashierPage() {
   const user = await requireUser();
   const db = await getDatabase();
-  const [activeProducts, [config]] = await Promise.all([
+  const [activeProducts, [config], buyers] = await Promise.all([
     listActiveCatalogProducts(db),
     db
       .select({
@@ -20,6 +20,10 @@ export default async function CashierPage() {
       .from(settings)
       .where(eq(settings.id, 1))
       .limit(1),
+    db
+      .select({ id: customers.id, name: customers.displayName })
+      .from(customers)
+      .orderBy(customers.displayName),
   ]);
 
   if (!config) {
@@ -41,6 +45,7 @@ export default async function CashierPage() {
     <StaffPage path="/caja" user={user}>
       <CashierPos
         containers={containers}
+        customers={buyers}
         flavors={flavors}
         sellableProducts={sellableProducts}
         settings={config}

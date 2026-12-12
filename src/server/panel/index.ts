@@ -69,6 +69,7 @@ export async function readPanelData(
       .where(current),
     db
       .select({
+        itemId: orderItems.id,
         id: orderItems.productId,
         name: orderItems.nameSnapshot,
         qty: orderItems.qty,
@@ -80,6 +81,7 @@ export async function readPanelData(
       .where(current),
     db
       .select({
+        itemId: orderItemOptions.orderItemId,
         id: orderItemOptions.productId,
         name: orderItemOptions.nameSnapshot,
         qtyPerUnit: orderItemOptions.qtyPerUnit,
@@ -143,16 +145,19 @@ export async function readPanelData(
     bestSellers.set(key, product);
   }
 
+  // Descuento que no cabe en el producto base: baja de sus opciones.
+  const leftover = new Map<number, number>();
   for (const item of items) {
     if (item.priceCents === null) {
       throw new Error("Falta el precio guardado de un producto vendido.");
     }
-    // Un descuento de línea puede cubrir también las opciones: no baja de cero.
+    const base = item.priceCents * item.qty;
+    leftover.set(item.itemId, Math.max(0, item.discountCents - base));
     addProduct(
       item.id,
       item.name,
       item.qty,
-      Math.max(0, item.priceCents * item.qty - item.discountCents),
+      Math.max(0, base - item.discountCents),
     );
   }
   for (const option of options) {
@@ -160,7 +165,10 @@ export async function readPanelData(
       throw new Error("Falta el precio guardado de una opción vendida.");
     }
     const units = option.qtyPerUnit * option.itemQty;
-    addProduct(option.id, option.name, units, option.priceCents * units);
+    const gross = option.priceCents * units;
+    const applied = Math.min(gross, leftover.get(option.itemId) ?? 0);
+    leftover.set(option.itemId, (leftover.get(option.itemId) ?? 0) - applied);
+    addProduct(option.id, option.name, units, gross - applied);
   }
 
   return {

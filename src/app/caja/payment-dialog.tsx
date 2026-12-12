@@ -9,9 +9,15 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "../../components/ui/button";
-import { Field, fieldDescribedBy, Input } from "../../components/ui/field";
+import { Button, buttonClassName } from "../../components/ui/button";
+import {
+  Field,
+  fieldDescribedBy,
+  Input,
+  Select,
+} from "../../components/ui/field";
 import { formatUsd, formatUsdInput, parseUsdToCents } from "../../server/money";
 import {
   type ClientCloseSaleInput,
@@ -61,6 +67,8 @@ const QUICK_BILLS = [
 ] as const;
 
 export function PaymentDialog({
+  customers,
+  discountPercent,
   open,
   orderId,
   entries,
@@ -70,6 +78,8 @@ export function PaymentDialog({
   onPriceChanged,
   onStaleOrder,
 }: {
+  customers: readonly { id: number; name: string }[];
+  discountPercent: number;
   open: boolean;
   orderId: string;
   entries: readonly CartEntry[];
@@ -88,6 +98,7 @@ export function PaymentDialog({
   const [transferRef, setTransferRef] = useState("");
   const [transferTouched, setTransferTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [customerId, setCustomerId] = useState(0);
   const [feedback, setFeedback] = useState<PanelFeedback | null>(null);
   const [receipt, setReceipt] = useState<ApprovedReceipt | null>(null);
   const [pendingAttempt, setPendingAttempt] = useState<PendingAttempt | null>(
@@ -118,6 +129,7 @@ export function PaymentDialog({
     setFeedback(null);
     setCashText("");
     setTransferTouched(false);
+    setCustomerId(0);
   }, [orderId]);
 
   useEffect(() => {
@@ -328,6 +340,8 @@ export function PaymentDialog({
       revision: 0,
       attemptId: createUuid(),
       lines: toCartLines(entries),
+      discountPercent,
+      customerId: customerId || undefined,
       quoteHash: quote.quoteHash,
       payment,
     };
@@ -433,13 +447,21 @@ export function PaymentDialog({
             </div>
           </dl>
 
-          <Button
-            className="w-full text-[18px]"
-            onClick={handleFinishNewSale}
-            variant="primary"
-          >
-            Nueva venta
-          </Button>
+          <div className="grid gap-2">
+            <Button
+              className="w-full text-[18px]"
+              onClick={handleFinishNewSale}
+              variant="primary"
+            >
+              Nueva venta
+            </Button>
+            <Link
+              className={buttonClassName("secondary", "w-full")}
+              href={`/facturas/${receipt.folio}`}
+            >
+              Ver e imprimir la factura
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="grid gap-5 overflow-y-auto px-5 py-5">
@@ -457,6 +479,22 @@ export function PaymentDialog({
               </p>
             </div>
           )}
+
+          <Field htmlFor="customer" label="Cliente">
+            <Select
+              disabled={locked}
+              id="customer"
+              onChange={(event) => setCustomerId(Number(event.target.value))}
+              value={customerId}
+            >
+              <option value={0}>Consumidor final</option>
+              {customers.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </Field>
 
           {feedback?.kind === "rejected" && (
             <div

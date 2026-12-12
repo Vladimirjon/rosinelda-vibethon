@@ -20,6 +20,7 @@ import {
 import {
   CartCatalogError,
   cartSchema,
+  discountSchema,
   hash,
   readQuote,
   type SalesDb,
@@ -38,6 +39,7 @@ export const closeSchema = z.object({
   revision: z.int().nonnegative(),
   attemptId: uuid,
   lines: cartSchema,
+  discountPercent: discountSchema,
   quoteHash: z.string().regex(/^[0-9a-f]{64}$/),
   customerId: z.int().positive().optional(),
   payment: z.discriminatedUnion("method", [
@@ -151,7 +153,7 @@ async function readAttempt(
 
 async function payableQuote(tx: SalesTx, input: SaleInput) {
   try {
-    const priced = await readQuote(tx, input.lines);
+    const priced = await readQuote(tx, input.lines, input.discountPercent);
     if (priced.quote.quoteHash === input.quoteHash) return priced;
   } catch (error) {
     if (!(error instanceof CartCatalogError)) throw error;
@@ -281,7 +283,7 @@ async function writeSale(
     buyerName: buyer?.displayName ?? "Consumidor final",
     buyerDemoDocument: buyer?.demoDocument,
     vatBps,
-    discountCents: 0,
+    discountCents: quote.discountCents,
     subtotalCents,
     vatCents,
     totalCents,
@@ -305,7 +307,7 @@ function busyDelayMs(retry: number, random: () => number) {
   return Math.round(base * (1 + 0.25 * random()));
 }
 
-async function retryOnBusy<T>(
+export async function retryOnBusy<T>(
   operation: () => Promise<T>,
   options?: AttemptOptions,
 ): Promise<T> {

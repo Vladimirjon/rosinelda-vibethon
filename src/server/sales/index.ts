@@ -5,6 +5,7 @@ import {
   closeSchema,
 } from "./close";
 import type { SalesDb } from "./quote";
+import { attemptVoid, type VoidInput, voidSchema } from "./void";
 
 export {
   type CloseSaleInput,
@@ -12,21 +13,30 @@ export {
   SaleConfirmationPendingError,
 } from "./close";
 export { type CartLine, quoteCart } from "./quote";
+export type { VoidResult } from "./void";
 
 let localWrites = Promise.resolve();
+
+// libSQL local 0.18.0 puede dejar una sentencia activa al fallar BEGIN por contención.
+function serialized<T>(db: SalesDb, operation: () => Promise<T>): Promise<T> {
+  if (db.$client.protocol !== "file") return operation();
+  const result = localWrites.then(operation);
+  localWrites = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
 
 export async function closeSale(
   db: SalesDb,
   rawInput: CloseSaleInput,
 ): Promise<CloseSaleResult> {
   const input = closeSchema.parse(rawInput);
-  if (db.$client.protocol !== "file") return attemptSale(db, input);
+  return serialized(db, () => attemptSale(db, input));
+}
 
-  // libSQL local 0.18.0 puede dejar una sentencia activa al fallar BEGIN por contención.
-  const result = localWrites.then(() => attemptSale(db, input));
-  localWrites = result.then(
-    () => undefined,
-    () => undefined,
-  );
-  return result;
+export async function voidInvoice(db: SalesDb, rawInput: VoidInput) {
+  const input = voidSchema.parse(rawInput);
+  return serialized(db, () => attemptVoid(db, input));
 }
