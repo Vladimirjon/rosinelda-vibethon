@@ -14,6 +14,14 @@ import {
 
 const restrict = { onDelete: "restrict", onUpdate: "restrict" } as const;
 
+function trimmed(column: SQLiteColumn) {
+  return sql`trim(${column}, char(9, 10, 11, 12, 13, 32))`;
+}
+
+function hasText(column: SQLiteColumn) {
+  return sql`length(${trimmed(column)}) > 0`;
+}
+
 function isInteger(column: SQLiteColumn) {
   return sql`typeof(${column}) = 'integer'`;
 }
@@ -48,7 +56,7 @@ export const users = sqliteTable(
   (t) => [
     check(
       "users_username",
-      sql`length(${t.username}) > 0 and ${t.username} = lower(trim(${t.username}))`,
+      sql`${hasText(t.username)} and ${t.username} = lower(${trimmed(t.username)})`,
     ),
     check("users_role", sql`${t.role} in ('ADMIN', 'CASHIER')`),
     check("users_active", sql`${t.active} in (0, 1)`),
@@ -223,6 +231,11 @@ export const orderItems = sqliteTable(
   (t) => [
     check("order_items_qty", atLeast(t.qty, 1)),
     check(
+      "order_items_snapshot",
+      sql`(${t.nameSnapshot} is null) = (${t.priceCentsSnapshot} is null)
+        and (${t.nameSnapshot} is null or ${hasText(t.nameSnapshot)})`,
+    ),
+    check(
       "order_items_price",
       sql`${t.priceCentsSnapshot} is null or ${atLeast(t.priceCentsSnapshot, 0)}`,
     ),
@@ -255,6 +268,11 @@ export const orderItemOptions = sqliteTable(
     primaryKey({ columns: [t.orderItemId, t.productId] }),
     check("order_item_options_qty", atLeast(t.qtyPerUnit, 1)),
     check(
+      "order_item_options_snapshot",
+      sql`(${t.nameSnapshot} is null) = (${t.priceCentsSnapshot} is null)
+        and (${t.nameSnapshot} is null or ${hasText(t.nameSnapshot)})`,
+    ),
+    check(
       "order_item_options_price",
       sql`${t.priceCentsSnapshot} is null or ${atLeast(t.priceCentsSnapshot, 0)}`,
     ),
@@ -282,6 +300,7 @@ export const payments = sqliteTable(
   },
   (t) => [
     check("payments_id", isUuid(t.id)),
+    check("payments_request_hash", hasText(t.requestHash)),
     check(
       "payments_method",
       sql`${t.method} in ('CASH', 'CARD', 'TRANSFER', 'REWARD')`,
@@ -299,7 +318,7 @@ export const payments = sqliteTable(
     check(
       "payments_transfer",
       sql`(
-      ${t.transferDemoRef} is null or (${t.method} = 'TRANSFER' and length(trim(${t.transferDemoRef})) > 0)
+      ${t.transferDemoRef} is null or (${t.method} = 'TRANSFER' and ${hasText(t.transferDemoRef)})
     ) and (
       ${t.method} <> 'TRANSFER' or ${t.status} <> 'APPROVED' or ${t.transferDemoRef} is not null
     )`,
@@ -309,7 +328,7 @@ export const payments = sqliteTable(
       sql`(
       ${t.status} = 'APPROVED' and ${t.rejectionCode} is null
     ) or (
-      ${t.status} = 'REJECTED' and ${t.rejectionCode} is not null and length(trim(${t.rejectionCode})) > 0
+      ${t.status} = 'REJECTED' and ${t.rejectionCode} is not null and ${hasText(t.rejectionCode)}
     )`,
     ),
     check(
@@ -360,6 +379,14 @@ export const invoices = sqliteTable(
       .onUpdate("restrict"),
     check("invoices_number", sql`${t.number} > 0`),
     check("invoices_issued_at", isInteger(t.issuedAt)),
+    check("invoices_issuer_name", hasText(t.issuerName)),
+    check("invoices_issuer_demo_ruc", hasText(t.issuerDemoRuc)),
+    check("invoices_buyer_name", hasText(t.buyerName)),
+    check(
+      "invoices_buyer_demo_document",
+      sql`${t.buyerDemoDocument} is null or ${hasText(t.buyerDemoDocument)}`,
+    ),
+    check("invoices_qr_token", hasText(t.qrToken)),
     check("invoices_vat_bps", vatRate(t.vatBps)),
     check("invoices_discount", atLeast(t.discountCents, 0)),
     check("invoices_subtotal", atLeast(t.subtotalCents, 0)),
@@ -375,7 +402,7 @@ export const invoices = sqliteTable(
       ${t.voidAt} is null and ${t.voidBy} is null and ${t.voidReason} is null
     ) or (
       ${isInteger(t.voidAt)} and ${t.voidBy} is not null and ${t.voidReason} is not null
-      and length(trim(${t.voidReason}, char(9, 10, 11, 12, 13, 32))) > 0
+      and ${hasText(t.voidReason)}
     )`,
     ),
     index("invoices_void_issued_idx").on(t.voidAt, t.issuedAt),

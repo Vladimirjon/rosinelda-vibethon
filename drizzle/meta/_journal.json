@@ -5,8 +5,15 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1797084683118,
+      "when": 1797088219376,
       "tag": "0000_esquema_inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797088224822,
+      "tag": "0001_factura_pago_aprobado",
       "breakpoints": true
     }
   ]
