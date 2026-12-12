@@ -6,6 +6,7 @@ import {
   ShoppingBasket,
 } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { logout } from "../../app/ingresar/actions";
 import { BrandLogo } from "../brand/logo";
 import { SkipLink } from "../skip-link";
@@ -23,10 +24,14 @@ export function StaffPage({
   user,
   path,
   summary,
+  action,
+  children,
 }: {
   user: { username: string; role: StaffRole };
   path: StaffPath;
-  summary: string;
+  summary?: string;
+  action?: ReactNode;
+  children?: ReactNode;
 }) {
   const destinations = navFor(user.role);
   const area = destinations.find(
@@ -77,7 +82,12 @@ export function StaffPage({
         </form>
       </div>
       <main className="min-w-0" id="contenido" tabIndex={-1}>
-        <PageHeader area={area.href} title={area.label} user={user} />
+        <PageHeader
+          action={action}
+          area={area.href}
+          title={area.label}
+          user={user}
+        />
         {area.tabs && (
           <nav
             aria-label="Administración"
@@ -95,14 +105,16 @@ export function StaffPage({
             ))}
           </nav>
         )}
-        <div className="grid gap-3 px-5 py-10 md:px-8 md:py-14 lg:px-12">
-          <p className="max-w-[35ch] font-serif text-2xl leading-tight md:text-[28px]">
-            {summary}
-          </p>
-          <p className="text-[17px] text-marron-claro">
-            Este módulo se está construyendo.
-          </p>
-        </div>
+        {children ?? (
+          <div className="grid gap-3 px-5 py-10 md:px-8 md:py-14 lg:px-12">
+            <p className="max-w-[35ch] font-serif text-2xl leading-tight md:text-[28px]">
+              {summary}
+            </p>
+            <p className="text-[17px] text-marron-claro">
+              Este módulo se está construyendo.
+            </p>
+          </div>
+        )}
       </main>
     </div>
   );
