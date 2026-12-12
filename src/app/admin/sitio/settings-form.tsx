@@ -98,9 +98,15 @@ export function SiteSettingsForm({
               value={values.phone}
             />
           </Field>
-          <Field error={errors.address} htmlFor="address" label="Dirección">
+          <Field
+            error={errors.address}
+            hint="Termina con la ciudad: Yacucalle, Ibarra."
+            htmlFor="address"
+            label="Dirección"
+          >
             <Input
               aria-describedby={fieldDescribedBy("address", {
+                hasHint: true,
                 hasError: Boolean(errors.address),
               })}
               autoComplete="street-address"

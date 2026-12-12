@@ -74,7 +74,12 @@ const percentage = z
 const settingsSchema = z.object({
   shopName: z.string().trim().min(1, "Escribe el nombre del local."),
   about: z.string().trim(),
-  phone: z.string().trim(),
+  phone: z
+    .string()
+    .trim()
+    .refine((value) => !value || /^(?=(?:\D*\d){6})[\d\s()+-]+$/.test(value), {
+      message: "Escribe el teléfono con números, o deja el campo vacío.",
+    }),
   address: z.string().trim(),
   hours: z
     .string()

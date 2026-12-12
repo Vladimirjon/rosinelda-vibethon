@@ -144,3 +144,19 @@ test("guarda los datos y las promociones sin alterar la imagen", async () => {
   expect(edited?.imageUrl).toBe(imageUrl);
   expect(edited?.startsAt).toEqual(new Date("2026-01-01T00:00:00.000Z"));
 });
+
+test("rechaza un teléfono sin números", () => {
+  const validation = validateSiteSettings({
+    shopName: "Local",
+    about: "",
+    phone: "sin número",
+    address: "",
+    hours: "",
+    note: "",
+    vatRate: "15",
+  });
+  expect(validation).toMatchObject({
+    ok: false,
+    fieldErrors: { phone: expect.any(String) },
+  });
+});
