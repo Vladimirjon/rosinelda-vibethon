@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { siteUrl } from "../server/site/url";
 import "./globals.css";
 
 const sourceSans = localFont({
@@ -16,6 +17,7 @@ const youngSerif = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "La Rosinelda",
 };
 

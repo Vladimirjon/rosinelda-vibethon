@@ -1,44 +1,6 @@
 import { and, count, countDistinct, eq, isNull, lte } from "drizzle-orm";
 import { getDatabase } from "./client";
-import {
-  categories,
-  invoices,
-  orders,
-  products,
-  settings,
-  supplies,
-} from "./schema";
-
-export async function readPublicSite() {
-  const db = await getDatabase();
-  const [shop, menu] = await Promise.all([
-    db
-      .select({
-        shopName: settings.shopName,
-        about: settings.about,
-        contactText: settings.contactText,
-      })
-      .from(settings)
-      .where(eq(settings.id, 1))
-      .get(),
-    db
-      .select({
-        id: categories.id,
-        name: categories.name,
-        activeProducts: count(products.id),
-      })
-      .from(categories)
-      .leftJoin(
-        products,
-        and(eq(products.categoryId, categories.id), eq(products.active, true)),
-      )
-      .groupBy(categories.id)
-      .orderBy(categories.name),
-  ]);
-
-  if (!shop) throw new Error("Falta la configuración del local.");
-  return { shop, menu };
-}
+import { invoices, orders, products, supplies } from "./schema";
 
 export async function readCashierCounts() {
   const db = await getDatabase();
