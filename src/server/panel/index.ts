@@ -1,11 +1,10 @@
-import { and, eq, gte, inArray, isNull, lt, lte } from "drizzle-orm";
+import { and, eq, gte, isNull, lt, lte } from "drizzle-orm";
 import { type createDatabase, getDatabase } from "../db/client";
 import {
   invoices,
   orderItemOptions,
   orderItems,
   payments,
-  products,
   supplies,
 } from "../db/schema";
 
@@ -49,27 +48,60 @@ export async function readPanelData(
 ) {
   const db = database ?? (await getDatabase());
   const { start, end } = dayBounds(range, now);
-  const selected = await db
-    .select({
-      orderId: invoices.orderId,
-      totalCents: invoices.totalCents,
-      method: payments.method,
-    })
-    .from(invoices)
-    .innerJoin(
-      payments,
-      and(
-        eq(payments.id, invoices.paymentId),
-        eq(payments.orderId, invoices.orderId),
-      ),
-    )
-    .where(
-      and(
-        isNull(invoices.voidAt),
-        gte(invoices.issuedAt, start),
-        lt(invoices.issuedAt, end),
-      ),
-    );
+  // La misma condición para todas las cifras. Sin listas de ids: con muchas
+  // facturas superaría el límite de variables de la base.
+  const current = and(
+    isNull(invoices.voidAt),
+    gte(invoices.issuedAt, start),
+    lt(invoices.issuedAt, end),
+  );
+  const [selected, items, options, lowSupplies] = await Promise.all([
+    db
+      .select({ totalCents: invoices.totalCents, method: payments.method })
+      .from(invoices)
+      .innerJoin(
+        payments,
+        and(
+          eq(payments.id, invoices.paymentId),
+          eq(payments.orderId, invoices.orderId),
+        ),
+      )
+      .where(current),
+    db
+      .select({
+        id: orderItems.productId,
+        name: orderItems.nameSnapshot,
+        qty: orderItems.qty,
+        priceCents: orderItems.priceCentsSnapshot,
+        discountCents: orderItems.discountCents,
+      })
+      .from(orderItems)
+      .innerJoin(invoices, eq(invoices.orderId, orderItems.orderId))
+      .where(current),
+    db
+      .select({
+        id: orderItemOptions.productId,
+        name: orderItemOptions.nameSnapshot,
+        qtyPerUnit: orderItemOptions.qtyPerUnit,
+        itemQty: orderItems.qty,
+        priceCents: orderItemOptions.priceCentsSnapshot,
+      })
+      .from(orderItemOptions)
+      .innerJoin(orderItems, eq(orderItems.id, orderItemOptions.orderItemId))
+      .innerJoin(invoices, eq(invoices.orderId, orderItems.orderId))
+      .where(current),
+    db
+      .select({
+        id: supplies.id,
+        name: supplies.name,
+        unit: supplies.unit,
+        stockQty: supplies.stockQty,
+        minQty: supplies.minQty,
+      })
+      .from(supplies)
+      .where(lte(supplies.stockQty, supplies.minQty))
+      .orderBy(supplies.name),
+  ]);
 
   let totalCents = 0;
   const paymentAmounts = new Map(
@@ -83,7 +115,6 @@ export async function readPanelData(
     paymentAmounts.set(invoice.method, addSafe(amount, invoice.totalCents));
   }
 
-  const orderIds = selected.map(({ orderId }) => orderId);
   const bestSellers = new Map<
     string,
     { key: string; name: string; units: number; amountCents: number }
@@ -112,64 +143,25 @@ export async function readPanelData(
     bestSellers.set(key, product);
   }
 
-  if (orderIds.length) {
-    const [items, options] = await Promise.all([
-      db
-        .select({
-          id: products.id,
-          name: orderItems.nameSnapshot,
-          qty: orderItems.qty,
-          priceCents: orderItems.priceCentsSnapshot,
-          discountCents: orderItems.discountCents,
-        })
-        .from(orderItems)
-        .innerJoin(products, eq(products.id, orderItems.productId))
-        .where(inArray(orderItems.orderId, orderIds)),
-      db
-        .select({
-          id: products.id,
-          name: orderItemOptions.nameSnapshot,
-          qtyPerUnit: orderItemOptions.qtyPerUnit,
-          itemQty: orderItems.qty,
-          priceCents: orderItemOptions.priceCentsSnapshot,
-        })
-        .from(orderItemOptions)
-        .innerJoin(orderItems, eq(orderItems.id, orderItemOptions.orderItemId))
-        .innerJoin(products, eq(products.id, orderItemOptions.productId))
-        .where(inArray(orderItems.orderId, orderIds)),
-    ]);
-
-    for (const item of items) {
-      if (item.priceCents === null) {
-        throw new Error("Falta el precio guardado de un producto vendido.");
-      }
-      addProduct(
-        item.id,
-        item.name,
-        item.qty,
-        item.priceCents * item.qty - item.discountCents,
-      );
+  for (const item of items) {
+    if (item.priceCents === null) {
+      throw new Error("Falta el precio guardado de un producto vendido.");
     }
-    for (const option of options) {
-      if (option.priceCents === null) {
-        throw new Error("Falta el precio guardado de una opción vendida.");
-      }
-      const units = option.qtyPerUnit * option.itemQty;
-      addProduct(option.id, option.name, units, option.priceCents * units);
-    }
+    // Un descuento de línea puede cubrir también las opciones: no baja de cero.
+    addProduct(
+      item.id,
+      item.name,
+      item.qty,
+      Math.max(0, item.priceCents * item.qty - item.discountCents),
+    );
   }
-
-  const lowSupplies = await db
-    .select({
-      id: supplies.id,
-      name: supplies.name,
-      unit: supplies.unit,
-      stockQty: supplies.stockQty,
-      minQty: supplies.minQty,
-    })
-    .from(supplies)
-    .where(lte(supplies.stockQty, supplies.minQty))
-    .orderBy(supplies.name);
+  for (const option of options) {
+    if (option.priceCents === null) {
+      throw new Error("Falta el precio guardado de una opción vendida.");
+    }
+    const units = option.qtyPerUnit * option.itemQty;
+    addProduct(option.id, option.name, units, option.priceCents * units);
+  }
 
   return {
     range,

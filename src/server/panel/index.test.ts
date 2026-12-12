@@ -11,6 +11,7 @@ import { readPanelData } from ".";
 const {
   categories,
   invoices,
+  orderItemOptions,
   orderItems,
   orders,
   payments,
@@ -179,4 +180,43 @@ test("el promedio del ticket es cero sin ventas", async () => {
     db,
   );
   expect(report.averageTicketCents).toBe(0);
+});
+
+test("cuenta las opciones del helado armado y respeta el periodo de 7 días", async () => {
+  const now = new Date("2026-02-08T16:00:00.000Z");
+  await db.insert(products).values({
+    id: 2,
+    categoryId: 1,
+    name: "Mora",
+    kind: "FLAVOR",
+    priceCents: 100,
+    imageUrl: "/prueba.webp",
+    active: true,
+    needsKitchen: false,
+  });
+  await addInvoice({
+    issuedAt: new Date("2026-02-02T16:00:00.000Z"),
+    totalCents: 100,
+  });
+  const [item] = await db.select().from(orderItems);
+  await db.insert(orderItemOptions).values({
+    orderItemId: item.id,
+    productId: 2,
+    qtyPerUnit: 2,
+    nameSnapshot: "Mora",
+    priceCentsSnapshot: 100,
+  });
+  await addInvoice({
+    issuedAt: new Date("2026-02-01T16:00:00.000Z"),
+    totalCents: 900,
+  });
+
+  expect((await readPanelData("hoy", now, db)).totalCents).toBe(0);
+  const week = await readPanelData("7d", now, db);
+  expect(week.totalCents).toBe(100);
+  expect(week.products).toEqual([
+    expect.objectContaining({ name: "Mora", units: 2, amountCents: 200 }),
+    expect.objectContaining({ name: "Producto de prueba", units: 1 }),
+  ]);
+  expect(week.lowSupplies).toHaveLength(1);
 });

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { StaffPage } from "../../components/staff/staff-page";
 import { requireAdmin } from "../../server/auth";
-import { SUPPLY_UNIT_SHORT } from "../../server/inventory/meta";
+import { formatQtyUnit } from "../../server/inventory/meta";
 import { formatUsd } from "../../server/money";
 import { type PanelRange, readPanelData } from "../../server/panel";
 
@@ -45,7 +45,7 @@ export default async function AdminPage({
             <p className="max-w-full break-all font-serif text-5xl leading-none text-marron tabular-nums md:text-[72px]">
               {formatUsd(data.totalCents)}
             </p>
-            <p className="flex flex-wrap gap-x-3 text-[17px] text-marron">
+            <p className="flex flex-wrap gap-x-3 text-[17px] text-marron tabular-nums">
               <span>
                 {data.invoiceCount}{" "}
                 {data.invoiceCount === 1 ? "factura" : "facturas"}
@@ -158,7 +158,8 @@ export default async function AdminPage({
                 >
                   <span className="min-w-0 wrap-anywhere">{name}</span>
                   <span className="text-right text-marron-claro tabular-nums">
-                    {stockQty} de {minQty} {SUPPLY_UNIT_SHORT[unit]}
+                    {formatQtyUnit(stockQty, unit)} de{" "}
+                    {formatQtyUnit(minQty, unit)}
                   </span>
                 </li>
               ))}
