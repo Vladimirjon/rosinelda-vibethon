@@ -3,6 +3,7 @@
 import { Search, ShoppingBasket, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScoopCup, scoopColor } from "../../components/brand/scoop-cup";
+import { OfflineNotice } from "../../components/offline-notice";
 import { Button } from "../../components/ui/button";
 import { controlClassName } from "../../components/ui/field";
 import { formatUsd } from "../../server/money";
@@ -458,6 +459,7 @@ export function CashierPos({
         }}
         ref={mobileOrderDialogRef}
       >
+        {mobileOrderOpen && <OfflineNotice />}
         {mobileOrderOpen && (
           <OrderPanel
             entries={cart.entries}
