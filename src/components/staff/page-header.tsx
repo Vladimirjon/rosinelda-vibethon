@@ -16,7 +16,7 @@ export function PageHeader({
 }: {
   area: StaffArea;
   title: string;
-  user: { username: string; role: StaffRole };
+  user?: { username: string; role: StaffRole };
   action?: ReactNode;
 }) {
   return (
@@ -26,9 +26,11 @@ export function PageHeader({
       <h1 className="min-w-0 font-serif text-[30px] leading-[1.05] md:text-[40px]">
         {title}
       </h1>
-      <p className="min-w-0 text-[17px] wrap-anywhere max-md:hidden">
-        {user.username}, {user.role === "ADMIN" ? "administración" : "caja"}
-      </p>
+      {user && (
+        <p className="min-w-0 text-[17px] wrap-anywhere max-md:hidden">
+          {user.username}, {user.role === "ADMIN" ? "administración" : "caja"}
+        </p>
+      )}
       {action}
     </header>
   );

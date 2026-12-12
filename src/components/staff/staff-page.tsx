@@ -27,13 +27,15 @@ export function StaffPage({
   action,
   children,
 }: {
-  user: { username: string; role: StaffRole };
+  user?: { username: string; role: StaffRole };
   path: StaffPath;
   summary?: string;
   action?: ReactNode;
   children?: ReactNode;
 }) {
-  const destinations = navFor(user.role);
+  const role: StaffRole =
+    user?.role ?? (path.startsWith("/admin") ? "ADMIN" : "CASHIER");
+  const destinations = navFor(role);
   const area = destinations.find(
     ({ href, tabs }) => href === path || tabs?.some((tab) => tab.href === path),
   );
@@ -48,7 +50,9 @@ export function StaffPage({
           <BrandLogo alt="La Rosinelda" className="size-10 object-contain" />
         </div>
         <p className="staff-user">
-          {user.username}, {user.role === "ADMIN" ? "administración" : "caja"}
+          {user
+            ? `${user.username}, ${user.role === "ADMIN" ? "administración" : "caja"}`
+            : ""}
         </p>
         <nav aria-label="Áreas del personal" className="staff-nav">
           {destinations.map(({ href, label }) => {
