@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { signIn, signOut } from "../../server/auth";
+import { getCurrentUser, signIn, signOut } from "../../server/auth";
+import { staffHome } from "./staff-home";
 
 export async function login(_error: string, formData: FormData) {
   const username = formData.get("username");
@@ -11,8 +12,13 @@ export async function login(_error: string, formData: FormData) {
   }
 
   let result: Awaited<ReturnType<typeof signIn>>;
+  let destination = "/ingresar";
   try {
     result = await signIn(username, password);
+    if (result === "ok") {
+      const user = await getCurrentUser().catch(() => null);
+      if (user) destination = staffHome(user.role);
+    }
   } catch {
     return "No se pudo iniciar sesión. Intenta de nuevo.";
   }
@@ -22,7 +28,7 @@ export async function login(_error: string, formData: FormData) {
   }
   if (result === "invalid") return "Usuario o contraseña incorrectos.";
 
-  redirect("/ingresar");
+  redirect(destination);
 }
 
 export async function logout() {
