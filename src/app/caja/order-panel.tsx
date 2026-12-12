@@ -8,6 +8,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "../../components/ui/button";
 import { formatUsd } from "../../server/money";
 import type { QuoteData } from "./actions";
@@ -15,6 +16,7 @@ import { type CartEntry, countCartUnits, formatVatPercent } from "./cart";
 import type { PosProduct } from "./types";
 
 export function OrderPanel({
+  cup,
   entries,
   quote,
   quoteReady,
@@ -30,6 +32,7 @@ export function OrderPanel({
   onClose,
   showChargeButton = true,
 }: {
+  cup?: ReactNode;
   entries: readonly CartEntry[];
   quote: QuoteData | null;
   quoteReady: boolean;
@@ -56,7 +59,8 @@ export function OrderPanel({
   return (
     <div className="flex h-full min-h-0 flex-col bg-blanco">
       <div className="flex items-center justify-between gap-2 border-b border-beige px-5 py-3.5">
-        <div className="min-w-0">
+        {cup}
+        <div className="min-w-0 flex-1">
           <h2 className="font-serif text-2xl leading-tight text-marron">
             Pedido
           </h2>

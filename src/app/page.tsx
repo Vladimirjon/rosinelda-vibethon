@@ -8,6 +8,7 @@ import { formatUsd } from "../server/money";
 import { readSite, type SiteProduct } from "../server/site";
 import { parseContact, parseHours } from "../server/site/contact";
 import { siteUrl } from "../server/site/url";
+import { FlavorCup } from "./sitio/flavor-cup";
 import { OpenHours } from "./sitio/open-hours";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -256,16 +257,7 @@ export default async function Home() {
                 <h2 className="text-xl font-semibold" id="sabores">
                   Sabores
                 </h2>
-                <ul className="mt-4 flex flex-wrap items-baseline gap-x-8 gap-y-3">
-                  {flavors.map((flavor) => (
-                    <li
-                      className="font-serif text-3xl leading-tight wrap-anywhere md:text-5xl"
-                      key={flavor.id}
-                    >
-                      {flavor.name}
-                    </li>
-                  ))}
-                </ul>
+                <FlavorCup flavors={flavors} />
               </div>
               <div className="min-w-0">
                 <h2 className="text-xl font-semibold">Arma tu helado</h2>
