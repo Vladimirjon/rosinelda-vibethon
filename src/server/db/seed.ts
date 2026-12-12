@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { hashPassword } from "../auth/password";
+import { formatContact } from "../site/contact";
 import { createDatabase } from "./client";
 import { getDatabaseCredentials } from "./config";
 import defaultProductImages from "./product-images.json";
@@ -260,14 +261,14 @@ const catalog = [
 
 const demoPromotions = [
   {
-    title: "Sabores de demostración",
-    body: "Prueba el catálogo de ejemplo con mora, naranjilla y guanábana.",
+    title: "Fruta natural y de paila",
+    body: "Mora, naranjilla, guanábana y tomate de árbol, en cono o copa.",
     imageUrl: fallbackImageUrl,
     active: true,
   },
   {
-    title: "Favoritos de demostración",
-    body: "Explora la Copa Frisky y la ensalada de frutas del catálogo de ejemplo.",
+    title: "Arma tu helado",
+    body: "Elige el cono o la copa, tus sabores y los toppings.",
     imageUrl: fallbackImageUrl,
     active: true,
   },
@@ -536,28 +537,24 @@ export async function seedDemo(
         ])
         .onConflictDoNothing();
 
-      const promotionRows = await tx
-        .select({ title: promotions.title })
-        .from(promotions)
-        .where(
-          inArray(
-            promotions.title,
-            demoPromotions.map(({ title }) => title),
-          ),
-        );
-      const missingPromotions = demoPromotions.filter(
-        ({ title }) => !promotionRows.some((row) => row.title === title),
-      );
-      if (missingPromotions.length) {
-        await tx.insert(promotions).values(missingPromotions);
+      // Las promociones de ejemplo solo entran en una base sin promociones:
+      // después las administra el panel.
+      if (!(await tx.$count(promotions))) {
+        await tx.insert(promotions).values(demoPromotions);
       }
 
       await tx
         .update(settings)
         .set({
-          shopName: "La Rosinelda (demostración)",
-          about: "Catálogo, precios e inventario de demostración.",
-          contactText: "Contacto de demostración pendiente de configuración.",
+          shopName: "La Rosinelda",
+          about:
+            "Helados de fruta natural y de paila en Ibarra. Desde 1988, el placer de saborear.",
+          contactText: formatContact({
+            phone: "(06) 264-0108",
+            address: "Yacucalle, Ibarra",
+            hours: "Todos los días, 9:00 a 19:00",
+            note: "",
+          }),
           maxFlavorScoops: 3,
           maxToppings: 2,
           rewardProductId: currentProducts.find(
