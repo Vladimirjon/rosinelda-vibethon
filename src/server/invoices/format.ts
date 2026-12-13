@@ -14,6 +14,16 @@ export function formatFolio(folio: number) {
   return String(folio).padStart(6, "0");
 }
 
+const shopHourFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: shopTimeZone,
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
+export function shopHour(date: Date) {
+  return Number(shopHourFormatter.format(date));
+}
+
 const shopCalendar = new Intl.DateTimeFormat("sv-SE", {
   timeZone: shopTimeZone,
   year: "numeric",

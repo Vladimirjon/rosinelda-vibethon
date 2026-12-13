@@ -17,12 +17,13 @@ import {
   readDemand,
   saveOrder,
 } from "./order";
+import { customerBalances, REWARD_POINTS } from "./points";
 import {
   CartCatalogError,
-  cartSchema,
   discountSchema,
   hash,
   readQuote,
+  rewardCartSchema,
   type SalesDb,
   type SalesTx,
 } from "./quote";
@@ -33,32 +34,42 @@ const MAX_BUSY_RETRIES = 7;
 
 const uuid = z.uuid().transform((value) => value.toLowerCase());
 
-export const closeSchema = z.object({
-  cashierId: z.int().positive(),
-  orderId: uuid,
-  revision: z.int().nonnegative(),
-  attemptId: uuid,
-  lines: cartSchema,
-  // Sin descuento el campo no existe: así un intento guardado antes conserva
-  // su huella y reenviarlo sigue devolviendo la misma factura.
-  discountPercent: discountSchema.transform((value) => value || undefined),
-  quoteHash: z.string().regex(/^[0-9a-f]{64}$/),
-  customerId: z.int().positive().optional(),
-  payment: z.discriminatedUnion("method", [
-    z.strictObject({
-      method: z.literal("CASH"),
-      receivedCents: z.int().nonnegative().max(MAX_CASH_RECEIVED_CENTS),
-    }),
-    z.strictObject({
-      method: z.literal("CARD"),
-      testCard: z.enum(["APPROVE", "REJECT"]),
-    }),
-    z.strictObject({
-      method: z.literal("TRANSFER"),
-      reference: z.string().trim().min(1).max(MAX_TRANSFER_REF_LENGTH),
-    }),
-  ]),
-});
+export const closeSchema = z
+  .object({
+    cashierId: z.int().positive(),
+    orderId: uuid,
+    revision: z.int().nonnegative(),
+    attemptId: uuid,
+    lines: rewardCartSchema,
+    redeemReward: z
+      .boolean()
+      .optional()
+      .transform((value) => value || undefined),
+    // Sin descuento el campo no existe: así un intento guardado antes conserva
+    // su huella y reenviarlo sigue devolviendo la misma factura.
+    discountPercent: discountSchema.transform((value) => value || undefined),
+    quoteHash: z.string().regex(/^[0-9a-f]{64}$/),
+    customerId: z.int().positive().optional(),
+    payment: z.discriminatedUnion("method", [
+      z.strictObject({
+        method: z.literal("CASH"),
+        receivedCents: z.int().nonnegative().max(MAX_CASH_RECEIVED_CENTS),
+      }),
+      z.strictObject({
+        method: z.literal("CARD"),
+        testCard: z.enum(["APPROVE", "REJECT"]),
+      }),
+      z.strictObject({
+        method: z.literal("TRANSFER"),
+        reference: z.string().trim().min(1).max(MAX_TRANSFER_REF_LENGTH),
+      }),
+      z.strictObject({ method: z.literal("REWARD") }),
+    ]),
+  })
+  .refine((input) => input.redeemReward || input.lines.length > 0, {
+    path: ["lines"],
+    message: "El carrito está vacío.",
+  });
 
 export type CloseSaleInput = z.input<typeof closeSchema>;
 export type SaleInput = z.output<typeof closeSchema>;
@@ -78,6 +89,7 @@ export type CloseSaleResult =
         | "already_invoiced"
         | "key_reused"
         | "stale_revision"
+        | "insufficient_points"
         | "unknown_customer";
       folio?: number;
     }
@@ -155,7 +167,12 @@ async function readAttempt(
 
 async function payableQuote(tx: SalesTx, input: SaleInput) {
   try {
-    const priced = await readQuote(tx, input.lines, input.discountPercent);
+    const priced = await readQuote(
+      tx,
+      input.lines,
+      input.discountPercent,
+      input.redeemReward,
+    );
     if (priced.quote.quoteHash === input.quoteHash) return priced;
   } catch (error) {
     if (!(error instanceof CartCatalogError)) throw error;
@@ -205,6 +222,18 @@ async function writeSale(
   const { lines, subtotalCents, vatCents, totalCents, vatBps } = quote;
   const cashReceivedCents =
     payment.method === "CASH" ? payment.receivedCents : null;
+  if (
+    (payment.method === "REWARD") !==
+    (Boolean(input.redeemReward) && totalCents === 0)
+  ) {
+    throw new z.ZodError([
+      {
+        code: "custom",
+        path: ["payment"],
+        message: "El medio de pago no coincide con el total del canje.",
+      },
+    ]);
+  }
   if (cashReceivedCents !== null && cashReceivedCents < totalCents) {
     throw new z.ZodError([
       {
@@ -223,6 +252,13 @@ async function writeSale(
         )[0];
   if (customerId !== undefined && !buyer) {
     return { status: "conflict", reason: "unknown_customer" };
+  }
+
+  if (input.redeemReward) {
+    const [balance] = buyer ? await customerBalances(tx, buyer.id) : [];
+    if (!balance || balance.points < REWARD_POINTS) {
+      return { status: "conflict", reason: "insufficient_points" };
+    }
   }
 
   const demand = await readDemand(tx, lines);
@@ -289,7 +325,9 @@ async function writeSale(
     subtotalCents,
     vatCents,
     totalCents,
-    pointsDelta: 0,
+    pointsDelta: input.redeemReward
+      ? -REWARD_POINTS
+      : Number(Boolean(buyer) && totalCents > 0),
     qrToken: randomUUID(),
   });
   return approved(counter.folio, totalCents, cashReceivedCents);

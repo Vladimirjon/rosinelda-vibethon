@@ -18,6 +18,7 @@ async function sameDetail(tx: SalesTx, orderId: string, lines: QuotedLine[]) {
       itemId: orderItems.id,
       productId: orderItems.productId,
       qty: orderItems.qty,
+      isReward: orderItems.isReward,
       optionId: orderItemOptions.productId,
       optionQty: orderItemOptions.qtyPerUnit,
     })
@@ -28,13 +29,19 @@ async function sameDetail(tx: SalesTx, orderId: string, lines: QuotedLine[]) {
   const current: {
     productId: number;
     qty: number;
+    isReward: boolean;
     options: { productId: number; qty: number }[];
   }[] = [];
   let lastItemId: number | undefined;
   let item: (typeof current)[number] | undefined;
   for (const row of rows) {
     if (row.itemId !== lastItemId) {
-      item = { productId: row.productId, qty: row.qty, options: [] };
+      item = {
+        productId: row.productId,
+        qty: row.qty,
+        isReward: row.isReward,
+        options: [],
+      };
       current.push(item);
       lastItemId = row.itemId;
     }
@@ -42,10 +49,11 @@ async function sameDetail(tx: SalesTx, orderId: string, lines: QuotedLine[]) {
       item.options.push({ productId: row.optionId, qty: row.optionQty });
     }
   }
-  const expected = lines.map(({ productId, qty, options }) => ({
-    productId,
-    qty,
-    options: options.map(({ productId, qty }) => ({ productId, qty })),
+  const expected = lines.map((line) => ({
+    productId: line.productId,
+    qty: line.qty,
+    isReward: "isReward" in line,
+    options: line.options.map(({ productId, qty }) => ({ productId, qty })),
   }));
   return JSON.stringify(current) === JSON.stringify(expected);
 }
@@ -107,7 +115,7 @@ export async function saveOrder(
         nameSnapshot: approved ? line.name : null,
         priceCentsSnapshot: approved ? line.unitPriceCents : null,
         discountCents: line.discountCents,
-        isReward: false,
+        isReward: "isReward" in line,
       })),
     )
     .returning({ id: orderItems.id });

@@ -26,10 +26,12 @@ import {
 import { OrderPanel } from "./order-panel";
 import { PaymentDialog } from "./payment-dialog";
 import { ProductTile } from "./product-tile";
-import type { PosProduct, PosSettings } from "./types";
+import type { PosCustomer, PosProduct, PosReward, PosSettings } from "./types";
 
 export function CashierPos({
   customers,
+  flavorOfDay,
+  reward,
   role,
   greeting,
   today,
@@ -39,7 +41,9 @@ export function CashierPos({
   toppings,
   settings,
 }: {
-  customers: readonly { id: number; name: string }[];
+  customers: readonly PosCustomer[];
+  flavorOfDay?: string;
+  reward?: PosReward;
   role: StaffRole;
   sellableProducts: readonly PosProduct[];
   containers: readonly PosProduct[];
@@ -351,6 +355,18 @@ export function CashierPos({
               </p>
             </div>
           )}
+          {flavorOfDay && (
+            <p className="border-b border-beige pb-3 text-base wrap-anywhere">
+              <strong>Helado del día:</strong> {flavorOfDay}
+            </p>
+          )}
+          {reward && cart.entries.length === 0 && (
+            <div>
+              <Button onClick={() => setPaymentOpen(true)} variant="secondary">
+                Canjear puntos
+              </Button>
+            </div>
+          )}
           {favorites.length > 0 && (
             <section aria-labelledby="favorites-heading" className="grid gap-2">
               <h2 className="font-serif text-xl" id="favorites-heading">
@@ -558,6 +574,7 @@ export function CashierPos({
         open={paymentOpen}
         orderId={cart.orderId}
         quote={quoteReady ? quote : null}
+        reward={reward}
       />
     </div>
   );

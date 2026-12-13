@@ -27,6 +27,7 @@ import {
   type CloseSaleActionResult,
   closeSaleAction,
   type QuoteData,
+  quoteCartAction,
 } from "./actions";
 import {
   type CartEntry,
@@ -37,6 +38,7 @@ import {
   type TestCardOption,
   toCartLines,
 } from "./cart";
+import type { PosCustomer, PosReward } from "./types";
 
 type PendingAttempt = {
   orderId: string;
@@ -74,13 +76,15 @@ export function PaymentDialog({
   open,
   orderId,
   entries,
-  quote,
+  quote: cartQuote,
+  reward,
   onClose,
   onNewSale,
   onPriceChanged,
   onStaleOrder,
 }: {
-  customers: readonly { id: number; name: string }[];
+  customers: readonly PosCustomer[];
+  reward?: PosReward;
   discountPercent: number;
   open: boolean;
   orderId: string;
@@ -101,6 +105,15 @@ export function PaymentDialog({
   const [transferTouched, setTransferTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [customerId, setCustomerId] = useState(0);
+  const [rewardQuote, setRewardQuote] = useState<QuoteData | null>(null);
+  const [rewardLoading, setRewardLoading] = useState(false);
+  const quote = rewardQuote ?? cartQuote;
+  const selectedReward = rewardQuote?.lines.find((line) => "isReward" in line);
+  const customer = customers.find(({ id }) => id === customerId);
+  const canRedeem = Boolean(
+    reward && customer && customer.points >= reward.points,
+  );
+  const rewardOnly = rewardQuote?.totalCents === 0;
   const [feedback, setFeedback] = useState<PanelFeedback | null>(null);
   const [receipt, setReceipt] = useState<ApprovedReceipt | null>(null);
   const [pendingAttempt, setPendingAttempt] = useState<PendingAttempt | null>(
@@ -132,6 +145,7 @@ export function PaymentDialog({
     setCashText("");
     setTransferTouched(false);
     setCustomerId(0);
+    setRewardQuote(null);
   }, [orderId]);
 
   useEffect(() => {
@@ -168,16 +182,52 @@ export function PaymentDialog({
   const isAlreadyInvoiced = feedback?.kind === "already_invoiced";
   // Mientras no se sepa si el cobro quedó guardado, no se puede salir ni cambiarlo:
   // editar el pedido crearía otro y permitiría cobrar dos veces.
-  const locked = submitting || isPendingConfirmation;
+  const locked = submitting || rewardLoading || isPendingConfirmation;
 
   const canSubmit =
-    !submitting &&
+    !locked &&
     quote !== null &&
-    entries.length > 0 &&
+    (rewardQuote ? canRedeem : entries.length > 0) &&
     !receipt &&
-    !isPendingConfirmation &&
     !isAlreadyInvoiced &&
-    (method !== "CASH" || cashChangeCents !== null);
+    (rewardOnly || method !== "CASH" || cashChangeCents !== null);
+
+  function clearReward() {
+    if (!rewardQuote) return;
+    setRewardQuote(null);
+    setCashText(cartQuote ? formatUsdInput(cartQuote.totalCents) : "");
+  }
+
+  async function toggleReward() {
+    if (locked) return;
+    setFeedback(null);
+    if (rewardQuote) {
+      clearReward();
+      return;
+    }
+    if (!canRedeem) return;
+    setRewardLoading(true);
+    try {
+      const result = await quoteCartAction(
+        toCartLines(entries),
+        discountPercent,
+        true,
+      );
+      if (result.ok) {
+        setRewardQuote(result.quote);
+        setCashText(formatUsdInput(result.quote.totalCents));
+      } else {
+        setFeedback({ kind: "conflict", message: result.message });
+      }
+    } catch {
+      setFeedback({
+        kind: "conflict",
+        message: "No se pudo cotizar el canje. Intenta de nuevo.",
+      });
+    } finally {
+      setRewardLoading(false);
+    }
+  }
 
   function selectMethod(nextMethod: PaymentMethod) {
     if (locked) return;
@@ -191,6 +241,7 @@ export function PaymentDialog({
   }
 
   function buildPaymentInput(): ClientPaymentInput | null {
+    if (rewardOnly) return { method: "REWARD" };
     if (method === "CASH") {
       if (parsedCashCents === null || parsedCashCents < totalCents) {
         return null;
@@ -242,8 +293,26 @@ export function PaymentDialog({
 
     if (result.status === "conflict") {
       setPendingAttempt(null);
+      if (result.reason === "insufficient_points") {
+        clearReward();
+        setFeedback({
+          kind: "conflict",
+          message: "El cliente ya no tiene puntos suficientes para el canje.",
+        });
+        return;
+      }
       if (result.reason === "price_changed") {
         const refreshed = await onPriceChanged();
+        if (request.redeemReward) {
+          clearReward();
+          if (refreshed) setCashText(formatUsdInput(refreshed.totalCents));
+          setFeedback({
+            kind: "price_changed",
+            message:
+              "Cambió el catálogo. Vuelve a seleccionar el premio y revisa el total.",
+          });
+          return;
+        }
         if (refreshed) {
           setFeedback({
             kind: "price_changed",
@@ -333,7 +402,7 @@ export function PaymentDialog({
   }
 
   function handleSubmit() {
-    if (!quote || entries.length === 0 || submittingRef.current) return;
+    if (!canSubmit || !quote || submittingRef.current) return;
     const payment = buildPaymentInput();
     if (!payment) return;
 
@@ -343,6 +412,7 @@ export function PaymentDialog({
       attemptId: createUuid(),
       lines: toCartLines(entries),
       discountPercent,
+      redeemReward: rewardQuote ? true : undefined,
       customerId: customerId || undefined,
       quoteHash: quote.quoteHash,
       payment,
@@ -484,9 +554,13 @@ export function PaymentDialog({
 
           <Field htmlFor="customer" label="Cliente">
             <Select
-              disabled={locked}
+              disabled={locked || isAlreadyInvoiced}
               id="customer"
-              onChange={(event) => setCustomerId(Number(event.target.value))}
+              onChange={(event) => {
+                setCustomerId(Number(event.target.value));
+                setFeedback(null);
+                clearReward();
+              }}
               value={customerId}
             >
               <option value={0}>Consumidor final</option>
@@ -497,6 +571,32 @@ export function PaymentDialog({
               ))}
             </Select>
           </Field>
+
+          {customer && (
+            <p aria-live="polite" className="text-base tabular-nums">
+              Saldo: {customer.points}{" "}
+              {customer.points === 1 ? "punto" : "puntos"}
+            </p>
+          )}
+          {reward && !isAlreadyInvoiced && (
+            <div className="grid justify-items-start gap-2">
+              <p className="text-sm text-marron-claro wrap-anywhere">
+                {selectedReward?.name ?? reward.name} gratis por {reward.points}{" "}
+                puntos.
+              </p>
+              <Button
+                disabled={locked || (!rewardQuote && !canRedeem)}
+                onClick={toggleReward}
+                variant="secondary"
+              >
+                {rewardLoading
+                  ? "Calculando..."
+                  : rewardQuote
+                    ? "Quitar premio"
+                    : "Agregar premio"}
+              </Button>
+            </div>
+          )}
 
           {feedback?.kind === "rejected" && (
             <div
@@ -688,45 +788,47 @@ export function PaymentDialog({
 
           {!isAlreadyInvoiced && !isPendingConfirmation && (
             <>
-              <fieldset className="grid gap-2">
-                <legend className="mb-1 text-[16px] font-semibold text-marron">
-                  Medio de pago
-                </legend>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {(
-                    [
-                      { id: "CASH", label: "Efectivo", Icon: Banknote },
-                      {
-                        id: "TRANSFER",
-                        label: "Transferencia",
-                        Icon: ArrowLeftRight,
-                      },
-                      { id: "CARD", label: "Tarjeta", Icon: CreditCard },
-                    ] as const
-                  ).map(({ id, label, Icon }) => {
-                    const active = method === id;
-                    return (
-                      <button
-                        aria-pressed={active}
-                        className={`flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-[14px] font-semibold sm:text-[15px] ${
-                          active
-                            ? "border-2 border-marron bg-amarillo text-marron"
-                            : "border border-marron-claro bg-blanco text-marron hover:bg-beige"
-                        }`}
-                        disabled={submitting}
-                        key={id}
-                        onClick={() => selectMethod(id)}
-                        type="button"
-                      >
-                        <Icon aria-hidden="true" size={20} />
-                        <span>{label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
+              {!rewardOnly && quote && (
+                <fieldset className="grid gap-2">
+                  <legend className="mb-1 text-[16px] font-semibold text-marron">
+                    Medio de pago
+                  </legend>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {(
+                      [
+                        { id: "CASH", label: "Efectivo", Icon: Banknote },
+                        {
+                          id: "TRANSFER",
+                          label: "Transferencia",
+                          Icon: ArrowLeftRight,
+                        },
+                        { id: "CARD", label: "Tarjeta", Icon: CreditCard },
+                      ] as const
+                    ).map(({ id, label, Icon }) => {
+                      const active = method === id;
+                      return (
+                        <button
+                          aria-pressed={active}
+                          className={`flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-[14px] font-semibold sm:text-[15px] ${
+                            active
+                              ? "border-2 border-marron bg-amarillo text-marron"
+                              : "border border-marron-claro bg-blanco text-marron hover:bg-beige"
+                          }`}
+                          disabled={locked}
+                          key={id}
+                          onClick={() => selectMethod(id)}
+                          type="button"
+                        >
+                          <Icon aria-hidden="true" size={20} />
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
 
-              {method === "CASH" && (
+              {!rewardOnly && quote && method === "CASH" && (
                 <div className="grid gap-4">
                   <Field
                     error={fieldErrorCash}
@@ -819,7 +921,7 @@ export function PaymentDialog({
                 </div>
               )}
 
-              {method === "CARD" && (
+              {!rewardOnly && quote && method === "CARD" && (
                 <fieldset className="grid gap-2.5">
                   <legend className="text-[16px] font-semibold text-marron">
                     Resultado de prueba
@@ -871,7 +973,7 @@ export function PaymentDialog({
                 </fieldset>
               )}
 
-              {method === "TRANSFER" && (
+              {!rewardOnly && quote && method === "TRANSFER" && (
                 <div className="grid gap-2">
                   <Field
                     error={fieldErrorTransfer}
@@ -923,13 +1025,17 @@ export function PaymentDialog({
                   aria-busy={submitting}
                   disabled={!canSubmit}
                   onClick={handleSubmit}
-                  variant="primary"
+                  variant={rewardOnly ? "accent" : "primary"}
                 >
                   {submitting
-                    ? "Cobrando..."
-                    : quote
-                      ? `Cobrar ${formatUsd(quote.totalCents)}`
-                      : "Cobrar"}
+                    ? rewardOnly
+                      ? "Registrando canje..."
+                      : "Cobrando..."
+                    : rewardOnly
+                      ? "Confirmar canje"
+                      : quote
+                        ? `Cobrar ${formatUsd(quote.totalCents)}`
+                        : "Cobrar"}
                 </Button>
               </div>
             </>
