@@ -1,20 +1,26 @@
-import { MapPin, Phone } from "lucide-react";
+import { ArrowDown, ArrowUpRight, MapPin, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
-import { categoryColor } from "../components/brand/category-color";
-import { BrandLogo } from "../components/brand/logo";
 import { SkipLink } from "../components/skip-link";
 import { formatUsd } from "../server/money";
 import { readSite, type SiteProduct } from "../server/site";
+import { quoteSiteBuilder, readSiteBuilder } from "../server/site/builder";
 import { parseContact, parseHours } from "../server/site/contact";
 import { siteUrl } from "../server/site/url";
-import { FlavorCup } from "./sitio/flavor-cup";
+import { IceCreamBuilder } from "./sitio/ice-cream-builder";
+import { SiteMenu } from "./sitio/menu";
 import { OpenHours } from "./sitio/open-hours";
 import "./sitio/site.css";
 
-// La dirección termina con la ciudad: "Yacucalle, Ibarra".
+// Coordenadas de la ficha de Google Maps, 12 de diciembre de 2026.
+const coordinates = "0.342831,-78.1209187";
+const directions = `https://www.google.com/maps/dir/?api=1&destination=${coordinates}`;
+const mapUrl = `https://www.google.com/maps?q=${coordinates}&z=17&hl=es&output=embed`;
+const reviews =
+  "https://www.google.com/maps/search/?api=1&query=Rosinelda+Ibarra";
+
 function cityOf(address: string) {
   return address.split(",").at(-1)?.trim() ?? "";
 }
@@ -70,83 +76,100 @@ function structuredData(site: Awaited<ReturnType<typeof readSite>>) {
   }).replace(/</g, "\\u003c");
 }
 
-const photoShapes = [
-  "aspect-[5/6] rounded-t-[46%] rounded-b-xl",
-  "aspect-[5/3] rounded-[2rem]",
-  "aspect-[5/3] rounded-[2rem]",
-];
-
-const fruit = ["fresa", "frambuesa", "cereza", "kiwi"];
-
 function HeroPhotos({ items }: { items: SiteProduct[] }) {
   if (items.length === 0) return null;
-
   return (
-    <div className="hero-art">
+    <div className="hero-art" data-count={items.length}>
       {items.map(
         ({ id, imageUrl, name }, index) =>
           imageUrl && (
-            <div className={`hero-photo hero-photo-${index + 1}`} key={id}>
+            <div
+              className={`hero-photo hero-photo-${index + 1} site-photo`}
+              key={id}
+            >
               <Image
                 alt={name}
-                className="object-cover"
                 fill
                 preload={index === 0}
                 sizes={
                   index === 0
-                    ? "(min-width: 1024px) 450px, 65vw"
-                    : "(min-width: 1024px) 200px, 34vw"
+                    ? "(min-width: 800px) 440px, 76vw"
+                    : "(min-width: 800px) 200px, 39vw"
                 }
                 src={imageUrl}
               />
             </div>
           ),
       )}
-      {fruit.map((name) => (
-        <Image
-          alt=""
-          className={`hero-fruit hero-fruit-${name}`}
-          height={120}
-          key={name}
-          src={`/brand/fruta-${name}.webp`}
-          width={120}
-        />
-      ))}
     </div>
   );
 }
 
-function Featured({ items }: { items: SiteProduct[] }) {
+function Promotions({
+  promos,
+}: {
+  promos: Awaited<ReturnType<typeof readSite>>["promos"];
+}) {
+  if (promos.length === 0) return null;
+  return (
+    <section aria-labelledby="promociones" className="site-promos">
+      <div className="site-container promo-layout">
+        <h2 className="site-heading site-reveal" id="promociones" tabIndex={-1}>
+          Promociones
+        </h2>
+        <ul className="promo-list">
+          {promos.map(({ id, title, body }) => (
+            <li className="site-reveal" key={id}>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+async function Favorites({
+  builderId,
+  cone,
+  flavors,
+}: {
+  builderId: number;
+  cone: SiteProduct;
+  flavors: SiteProduct[];
+}) {
+  if (flavors.length === 0) return null;
+  const prices = await Promise.all(
+    flavors.map(({ id }) =>
+      quoteSiteBuilder(builderId, [
+        { productId: cone.id, qty: 1 },
+        { productId: id, qty: 1 },
+      ]),
+    ),
+  );
   return (
     <section
       aria-labelledby="favoritos"
-      className="site-container site-section"
+      className="site-container site-section favorite-layout"
     >
-      <h2 className="site-heading" id="favoritos">
-        Favoritos
-      </h2>
-      <ul className="mt-6 grid items-start gap-x-8 gap-y-6 sm:grid-cols-[1.25fr_1fr]">
-        {items.map((item, index) => (
-          <li
-            className={index === 0 ? "sm:row-span-2" : "sm:ml-6"}
-            key={item.id}
-          >
-            <div
-              className={`relative overflow-hidden bg-amarillo/30 ${photoShapes[index]}`}
-            >
-              <Image
-                alt=""
-                className="object-cover"
-                fill
-                sizes="(min-width: 768px) 520px, 92vw"
-                src={item.imageUrl ?? ""}
-              />
-            </div>
-            <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 border-b border-amarillo pb-2 text-xl leading-tight font-semibold">
-              <span className="min-w-0">{item.name}</span>
-              <span className="shrink-0 tabular-nums">
-                {formatUsd(item.priceCents)}
-              </span>
+      <div className="site-reveal">
+        <h2 className="site-heading" id="favoritos">
+          Lo que más piden
+        </h2>
+        <p className="site-intro">Una bola de helado en barquillo.</p>
+        <a className="site-link site-text-link" href="#armar">
+          Arma tu helado <ArrowDown aria-hidden="true" size={18} />
+        </a>
+      </div>
+      <ul className="favorite-list">
+        {flavors.map(({ id, name }, index) => (
+          <li className="favorite-card site-reveal" key={id}>
+            <h3>{name}</h3>
+            <p className="site-price">
+              {prices[index] === null
+                ? "Consulta en el local"
+                : formatUsd(prices[index])}
             </p>
           </li>
         ))}
@@ -155,256 +178,198 @@ function Featured({ items }: { items: SiteProduct[] }) {
   );
 }
 
-function PriceRow({ item, family }: { item: SiteProduct; family: string }) {
+function Contact({ contact }: { contact: ReturnType<typeof parseContact> }) {
   return (
-    <li className="flex min-h-14 items-center gap-3 border-b border-beige/60 px-2 py-2">
-      {item.imageUrl ? (
-        <Image
-          alt=""
-          className="size-16 shrink-0 rounded-full object-cover"
-          height={64}
-          src={item.imageUrl}
-          width={64}
+    <footer className="site-contact">
+      <div className="site-container site-section contact-layout">
+        <div className="contact-copy site-reveal">
+          <h2 className="site-heading" id="contacto" tabIndex={-1}>
+            Visítanos
+          </h2>
+          {contact.address && <p className="site-intro">{contact.address}</p>}
+          {contact.hours && (
+            <OpenHours hours={contact.hours} now={new Date()} />
+          )}
+          {contact.phone && (
+            <a
+              className="site-link site-text-link"
+              href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
+            >
+              <Phone aria-hidden="true" size={18} /> {contact.phone}
+            </a>
+          )}
+          {contact.note && <p className="site-note">{contact.note}</p>}
+          <div className="contact-links">
+            <a className="accent-button" href={directions}>
+              <MapPin aria-hidden="true" size={18} /> Cómo llegar
+            </a>
+            <a className="site-link site-text-link" href={reviews}>
+              Ver reseñas en Google{" "}
+              <ArrowUpRight aria-hidden="true" size={18} />
+            </a>
+          </div>
+        </div>
+        <iframe
+          className="contact-map site-reveal"
+          loading="lazy"
+          src={mapUrl}
+          title="Ubicación de La Rosinelda en Google Maps"
         />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="size-16 shrink-0 rounded-full bg-(--family)"
-          data-family={categoryColor(family)}
-        />
-      )}
-      <span className="min-w-0 flex-1 text-lg">{item.name}</span>
-      <span className="shrink-0 text-xl font-semibold tabular-nums">
-        {formatUsd(item.priceCents)}
-      </span>
-    </li>
+      </div>
+      <div className="site-container site-footer">
+        <Link className="site-link" href="/ingresar">
+          Ingresar
+        </Link>
+      </div>
+    </footer>
   );
 }
 
 export default async function Home() {
   await connection();
-  const site = await readSite();
+  const [site, builder] = await Promise.all([readSite(), readSiteBuilder()]);
   const { shop, promos, featured, menu, flavors, extras } = site;
   const contact = parseContact(shop.contactText);
   const city = cityOf(contact.address);
-  const availablePhotos = menu
+  const photos = menu
     .flatMap(({ items }) => items)
-    .filter(
-      (item) => item.imageUrl && !featured.some(({ id }) => id === item.id),
-    );
-  const mainPhoto = availablePhotos.find(({ name }) =>
-    name.startsWith("Copa "),
-  );
-  const granizado = availablePhotos.find(({ name }) =>
-    name.startsWith("Granizado"),
-  );
-  const fruitSalad = availablePhotos.find(
-    ({ name }) => name === "Ensalada de frutas",
-  );
+    .filter(({ imageUrl }) => imageUrl);
   const heroItems = [
-    ...new Set([mainPhoto, granizado, fruitSalad, ...availablePhotos]),
+    ...new Set([
+      photos.find(({ name }) => name === "Copa Rosinelda"),
+      photos.find(({ name }) => name === "Granizado natural"),
+      photos.find(({ name }) => name === "Ensalada de frutas"),
+      ...featured,
+      ...photos,
+    ]),
   ]
     .filter((item) => item !== undefined)
     .slice(0, 3);
-  const directions = contact.address
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name} ${contact.address}`)}`
-    : null;
-  const now = new Date();
-  const sections = [
-    { href: "#carta", label: "Carta" },
-    ...(promos.length ? [{ href: "#promociones", label: "Promos" }] : []),
-    { href: "#contacto", label: "Contacto" },
-  ];
+  const categories = new Map(menu.map(({ name, items }) => [name, [...items]]));
+  for (const item of [...flavors, ...extras]) {
+    if (item.kind === "BUILDER") continue;
+    const group = categories.get(item.category);
+    if (group) group.push(item);
+    else categories.set(item.category, [item]);
+  }
+  const containers = extras.filter(
+    ({ kind }) => kind === "CONE" || kind === "CUP",
+  );
+  const toppings = extras.filter(({ kind }) => kind === "TOPPING");
+  const cone = containers.find(
+    ({ kind, name }) => kind === "CONE" && /barquillo/i.test(name),
+  );
+  // La entrevista identifica la mora y la guanábana en barquillo.
+  const favorites = flavors.filter(({ name }) =>
+    /^(mora|guanábana)$/i.test(name),
+  );
+  const canBuild = builder && containers.length > 0 && flavors.length > 0;
 
   return (
-    <>
+    <div className="public-site">
       <SkipLink />
       <script
         // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON escapado, sin etiquetas
         dangerouslySetInnerHTML={{ __html: structuredData(site) }}
         type="application/ld+json"
       />
-      <header className="site-container flex items-center justify-between gap-1 py-1.5">
-        <BrandLogo
-          alt={shop.name}
-          className="h-auto w-14 shrink-0 sm:w-[72px] md:w-24"
-        />
-        <nav
-          aria-label="Sitio público"
-          className="flex items-center text-[17px] font-semibold max-sm:[&>.site-link]:px-1 sm:gap-3"
-        >
-          {sections.map(({ href, label }) => (
-            <a className="site-link" href={href} key={href}>
-              {label}
-            </a>
-          ))}
-          <Link className="site-link text-marron-claro" href="/ingresar">
-            Ingresar
+      <header className="site-header">
+        <div className="site-container site-header-inner">
+          <Link
+            aria-label={`${shop.name}, inicio`}
+            className="site-logo"
+            href="/"
+          >
+            <span aria-hidden="true" className="site-logo-mark" />
           </Link>
-        </nav>
+          <nav aria-label="Sitio público" className="site-nav">
+            <a className="site-link" href="#carta">
+              Carta
+            </a>
+            {promos.length > 0 && (
+              <a className="site-link" href="#promociones">
+                Promos
+              </a>
+            )}
+            {canBuild && (
+              <a className="site-link site-nav-builder" href="#armar">
+                Arma tu helado
+              </a>
+            )}
+            <a className="site-link" href="#contacto">
+              Visítanos
+            </a>
+          </nav>
+        </div>
       </header>
       <main id="contenido" tabIndex={-1}>
-        <section className="bg-celeste">
+        <section aria-labelledby="portada" className="site-hero">
           <div className="site-container hero-layout">
-            <div className="min-w-0">
-              <h1 className="hero-title">
+            <div className="hero-copy">
+              <h1 className="hero-title" id="portada">
                 El placer
-                <br className="hidden sm:block" /> de saborear
+                <br />
+                de saborear
               </h1>
-              <p className="mt-4 max-w-[33ch] text-xl leading-snug md:text-[22px]">
-                {shop.name}, heladería, frutería y cafetería
-                {city && ` en ${city}`} desde 1988
+              <p className="hero-intro">
+                Heladería, frutería y cafetería{city && ` en ${city}`}. Desde
+                1988.
               </p>
-              <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 md:mt-7">
-                <a className="primary-button" href="#carta">
-                  Ver la carta
+              <div className="hero-actions">
+                <a className="accent-button" href="#carta">
+                  Ver la carta <ArrowDown aria-hidden="true" size={18} />
                 </a>
-                {directions && (
-                  <a
-                    className="site-link gap-2 font-semibold underline underline-offset-4"
-                    href={directions}
-                  >
-                    <MapPin aria-hidden="true" size={18} /> Cómo llegar
+                {canBuild && (
+                  <a className="site-link site-text-link" href="#armar">
+                    Arma tu helado
                   </a>
                 )}
               </div>
-              {contact.hours && (
-                <OpenHours compact hours={contact.hours} now={now} />
-              )}
             </div>
             <HeroPhotos items={heroItems} />
           </div>
         </section>
-
-        {featured.length > 0 && <Featured items={featured} />}
-
-        {promos.length > 0 && (
-          <section aria-labelledby="promociones" className="bg-amarillo">
-            <div className="site-container site-section grid items-start gap-5 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,2fr)]">
-              <h2 className="site-heading" id="promociones" tabIndex={-1}>
-                Promociones
-              </h2>
-              <ul className="grid gap-5 divide-y divide-marron/30">
-                {promos.map((promo) => (
-                  <li className="min-w-0 pb-4 last:pb-0" key={promo.id}>
-                    <h3 className="font-serif text-2xl leading-tight">
-                      {promo.title}
-                    </h3>
-                    <p className="mt-1 max-w-[52ch] text-lg">{promo.body}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
+        <Promotions promos={promos} />
+        {builder && cone && (
+          <Favorites builderId={builder.id} cone={cone} flavors={favorites} />
         )}
-
-        <section
-          aria-labelledby="carta"
-          className="site-container site-section"
-        >
-          <h2 className="site-heading" id="carta" tabIndex={-1}>
-            Carta
-          </h2>
-          {menu.length === 0 && (
-            <p className="mt-3 text-[17px]">
-              Todavía no hay productos en la carta.
-            </p>
-          )}
-          <div className="mt-6 gap-10 lg:columns-2">
-            {menu.map(({ name, items }) => (
-              <div className="mb-8 break-inside-avoid" key={name}>
-                <h3
-                  className="rounded-md bg-(--family) px-3 py-2 font-serif text-[22px]"
-                  data-family={categoryColor(name)}
-                >
-                  {name}
-                </h3>
-                <ul>
-                  {items.map((item) => (
-                    <PriceRow family={name} item={item} key={item.id} />
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {(flavors.length > 0 || extras.length > 0) && (
-          <section aria-labelledby="sabores" className="bg-beige/30">
-            <div className="site-container site-section grid gap-9 lg:grid-cols-[1.45fr_1fr]">
-              <div className="min-w-0">
-                <h2 className="site-heading" id="sabores">
-                  Sabores
+        <SiteMenu
+          groups={[...categories].map(([name, items]) => ({ name, items }))}
+        />
+        {canBuild && (
+          <section aria-labelledby="armar" className="site-builder">
+            <div className="site-container site-section">
+              <div className="site-reveal">
+                <h2 className="site-heading" id="armar" tabIndex={-1}>
+                  Arma tu helado
                 </h2>
-                <FlavorCup
-                  flavors={flavors.map(({ id, name }) => ({ id, name }))}
-                />
+                <p className="site-intro">
+                  Combina tus sabores y consulta el precio.
+                </p>
               </div>
-              {extras.length > 0 && (
-                <div className="min-w-0 md:pt-2">
-                  <h3 className="font-serif text-2xl">Arma tu helado</h3>
-                  <ul className="mt-2">
-                    {extras.map((item) => (
-                      <PriceRow
-                        family={item.category}
-                        item={item}
-                        key={item.id}
-                      />
-                    ))}
-                  </ul>
-                </div>
-              )}
+              <IceCreamBuilder
+                basePriceCents={builder.basePriceCents}
+                containers={containers}
+                flavors={flavors}
+                limits={builder}
+                toppings={toppings}
+              />
             </div>
           </section>
         )}
-
         {shop.about && (
           <section
             aria-labelledby="historia"
-            className="site-container site-section grid gap-4 lg:grid-cols-[1fr_2fr]"
+            className="site-container site-section story-layout"
           >
-            <h2 className="site-heading" id="historia">
+            <h2 className="site-heading site-reveal" id="historia">
               Nuestra historia
             </h2>
-            <p className="max-w-[32ch] text-[clamp(1.375rem,3vw,2rem)] leading-snug whitespace-pre-line wrap-anywhere">
-              {shop.about}
-            </p>
+            <p className="story-text site-reveal">{shop.about}</p>
           </section>
         )}
       </main>
-
-      <footer className="bg-celeste/30">
-        <div className="site-container site-section grid gap-7 lg:grid-cols-2">
-          <div className="min-w-0">
-            <h2 className="site-heading" id="contacto" tabIndex={-1}>
-              Contacto
-            </h2>
-            <div className="mt-2 grid justify-items-start text-lg wrap-anywhere">
-              {contact.phone && (
-                <a
-                  className="site-link -ml-2 gap-2"
-                  href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
-                >
-                  <Phone aria-hidden="true" className="shrink-0" size={18} />
-                  Llamar al {contact.phone}
-                </a>
-              )}
-              {directions && (
-                <a className="site-link -ml-2 gap-2" href={directions}>
-                  <MapPin aria-hidden="true" className="shrink-0" size={18} />
-                  {contact.address}
-                </a>
-              )}
-              {contact.note && (
-                <p className="mt-2 max-w-[48ch] whitespace-pre-line">
-                  {contact.note}
-                </p>
-              )}
-            </div>
-          </div>
-          {contact.hours && <OpenHours hours={contact.hours} now={now} />}
-        </div>
-      </footer>
-    </>
+      <Contact contact={contact} />
+    </div>
   );
 }
