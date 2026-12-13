@@ -69,6 +69,7 @@ export function ProductForm({
   );
   const [values, setValues] = useState<ProductFormValues>(initialValues);
   const [selectedFileName, setSelectedFileName] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (state.status === "saved") {
@@ -80,6 +81,10 @@ export function ProductForm({
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.status === "error") {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      setSelectedFileName("");
       formRef.current
         ?.querySelector<HTMLElement>('[aria-invalid="true"]')
         ?.focus();
@@ -315,6 +320,7 @@ export function ProductForm({
               onChange={(event) =>
                 setSelectedFileName(event.target.files?.[0]?.name ?? "")
               }
+              ref={fileInputRef}
               type="file"
             />
             <label

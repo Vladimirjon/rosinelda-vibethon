@@ -354,6 +354,11 @@ export function CashierPos({
     </div>
   );
 
+  const showMobileBar =
+    cart.entries.length > 0 && !mobileOrderOpen && !paymentOpen;
+  const showStockWarning =
+    showMobileBar && quoteReady && insufficientSupplies.length > 0;
+
   const counter = (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,28%)]">
       <p aria-atomic="true" aria-live="polite" className="sr-only">
@@ -362,7 +367,9 @@ export function CashierPos({
 
       <section
         aria-label="Catálogo de caja"
-        className="min-w-0 px-4 pt-4 pb-24 md:px-6 lg:pb-8"
+        className={`min-w-0 px-4 pt-4 md:px-6 lg:pb-8 ${
+          showStockWarning ? "pb-44" : "pb-24"
+        }`}
       >
         <div className="grid gap-4">
           {cart.entries.length === 0 && (
@@ -500,9 +507,9 @@ export function CashierPos({
         />
       </aside>
 
-      {cart.entries.length > 0 && !mobileOrderOpen && !paymentOpen && (
+      {showMobileBar && (
         <div className="fixed right-0 bottom-[calc(64px+env(safe-area-inset-bottom))] left-0 z-10 grid border-t border-beige bg-blanco md:bottom-0 md:left-(--staff-sidebar-width) lg:hidden">
-          {quoteReady && insufficientSupplies.length > 0 && (
+          {showStockWarning && (
             <p
               className="flex items-start gap-2 border-b border-beige bg-amarillo px-3 py-2 text-sm font-semibold text-marron md:px-6"
               role="alert"
