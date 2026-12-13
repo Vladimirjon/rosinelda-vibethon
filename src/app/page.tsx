@@ -12,6 +12,7 @@ import { parseContact, parseHours } from "../server/site/contact";
 import { siteUrl } from "../server/site/url";
 import { FlavorCup } from "./sitio/flavor-cup";
 import { OpenHours } from "./sitio/open-hours";
+import "./sitio/site.css";
 
 // La dirección termina con la ciudad: "Yacucalle, Ibarra".
 function cityOf(address: string) {

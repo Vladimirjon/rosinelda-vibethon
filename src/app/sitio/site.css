@@ -1,0 +1,231 @@
+.site-container {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+.site-section {
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.site-heading {
+  font-family: var(--font-serif);
+  font-size: clamp(2.25rem, 4vw, 3rem);
+  line-height: 1.08;
+}
+
+.hero-layout {
+  display: grid;
+  align-items: center;
+  gap: 1rem;
+  padding-block: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.hero-title {
+  font-family: var(--font-serif);
+  font-size: clamp(3.5rem, 6.85vw, 5.5rem);
+  line-height: 1.01;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.hero-art {
+  position: relative;
+  width: min(100%, 34rem);
+  aspect-ratio: 1.13;
+  justify-self: center;
+}
+
+.hero-photo {
+  position: absolute;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: clamp(3px, 0.55vw, 7px) solid var(--color-blanco);
+  border-radius: 50%;
+  background: var(--color-beige);
+  box-shadow: 0 10px 24px rgb(97 52 14 / 13%);
+}
+
+.hero-photo-1 {
+  z-index: 1;
+  top: 3%;
+  left: 6%;
+  width: 76%;
+}
+
+.hero-photo-2 {
+  z-index: 2;
+  top: 5%;
+  right: 0;
+  width: 32%;
+}
+
+.hero-photo-3 {
+  z-index: 2;
+  right: 1%;
+  bottom: 2%;
+  width: 35%;
+}
+
+.hero-fruit {
+  position: absolute;
+  z-index: 3;
+  width: clamp(2.25rem, 6.5vw, 5rem);
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 4px rgb(97 52 14 / 20%));
+  animation: hero-fruit-float 6s ease-in-out infinite alternate;
+}
+
+.hero-fruit-fresa {
+  top: 4%;
+  left: 1%;
+  rotate: -20deg;
+  animation-delay: -3s;
+}
+
+.hero-fruit-frambuesa {
+  right: 1%;
+  top: 39%;
+  width: clamp(1.75rem, 5vw, 3.5rem);
+  animation-delay: -2s;
+}
+
+.hero-fruit-cereza {
+  left: 0;
+  bottom: 11%;
+  rotate: 12deg;
+}
+
+.hero-fruit-kiwi {
+  right: 38%;
+  bottom: 0;
+  rotate: -18deg;
+  animation-delay: -4s;
+}
+
+@media (min-width: 768px) {
+  .hero-layout {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  }
+
+  .hero-art {
+    justify-self: end;
+  }
+}
+
+@keyframes hero-fruit-float {
+  from {
+    translate: 0 1px;
+  }
+  to {
+    translate: 0 -8px;
+  }
+}
+
+/* Copa de la marca: el ancho manda (--cup), lo demás son proporciones. */
+@layer components {
+  .scoop-cup {
+    --cup: 44px;
+  }
+}
+
+.scoop-cup {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--cup);
+  height: calc(var(--cup) * 1.3);
+}
+
+.scoop-bowl {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--cup) * 0.28);
+  height: calc(var(--cup) * 0.42);
+  border-radius: 6% 6% 50% 50% / 8% 8% 100% 100%;
+  background: color-mix(in srgb, var(--color-celeste) 82%, transparent);
+  border-block-start: calc(var(--cup) * 0.04) solid var(--color-marron);
+}
+
+.scoop-bowl::before,
+.scoop-bowl::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  background: var(--color-marron);
+}
+
+.scoop-bowl::before {
+  top: 100%;
+  width: 7%;
+  height: calc(var(--cup) * 0.2);
+}
+
+.scoop-bowl::after {
+  top: calc(100% + var(--cup) * 0.19);
+  width: 52%;
+  height: calc(var(--cup) * 0.07);
+  border-radius: 999px;
+}
+
+.scoop {
+  position: absolute;
+  width: 54%;
+  aspect-ratio: 1;
+  left: 23%;
+  bottom: calc(var(--cup) * 0.5);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 30%,
+    color-mix(in srgb, currentColor 55%, white),
+    currentColor 62%,
+    color-mix(in srgb, currentColor 80%, black)
+  );
+  transform-origin: 50% 100%;
+  animation: scoop-drop 0.5s cubic-bezier(0.45, 0, 0.7, 0.4) both;
+}
+
+.scoop:nth-child(2) {
+  left: 42%;
+}
+
+.scoop:nth-child(3) {
+  bottom: calc(var(--cup) * 0.84);
+  left: 23%;
+}
+
+/* Con dos o más bolas, la primera se hace a un lado. El último hijo es la copa. */
+.scoop:nth-child(1):not(:nth-last-child(2)) {
+  left: 4%;
+}
+
+@keyframes scoop-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-160%);
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(0) scale(1.14, 0.84);
+  }
+  74% {
+    transform: translateY(-16%) scale(0.95, 1.06);
+  }
+  90% {
+    transform: translateY(0) scale(1.05, 0.95);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scoop,
+  .hero-fruit {
+    animation: none;
+  }
+}
