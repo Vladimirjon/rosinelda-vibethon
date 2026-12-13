@@ -1,53 +1,59 @@
-# Sistema de diseño de La Rosinelda (prototipo)
+# Sistema de diseño de La Rosinelda
 
-Reglas absolutas: nunca usar el punto medio ni el guion largo en ningún texto (usar coma, dos puntos, paréntesis o punto). Sin mayúsculas sostenidas en etiquetas. Todo texto en español de Ecuador, frase corta, sin relleno.
+Reemplaza al del prototipo. Refleja lo que hay en la aplicación desde el rediseño (#49).
 
-## Qué se mantiene de la marca y qué cambia
+Reglas de texto: nunca el punto medio ni el guion largo, sin mayúsculas sostenidas, español de Ecuador, frases cortas.
 
-Se mantiene, porque lo definió el cliente: el logo SVG, los 7 colores con su HEX exacto, la frase "El placer de saborear", "desde 1988", "100 % natural", y las fotos reales.
-Cambia, porque la primera versión resultó monótona: la tipografía (pareja nueva), la jerarquía de tamaños, el ritmo entre secciones, el tono por tipo de texto, el uso del rojo, el horario, la barra inferior y la animación.
+## Marca
+
+Se respetan el logo SVG completo, los 7 colores con su HEX, las fotos reales y la frase "El placer de saborear".
 
 ## Color
 
-Marrón #61340E texto y títulos. Marrón claro #875C38 apoyo (solo sobre blanco, nunca sobre beige). Beige #D9C090 superficies suaves. Amarillo #FBD356 promos y resaltados. Celeste #7DCBE3 franjas frescas. Blanco fondo. Rojo #BB1F34 solo en el botón principal de cada pantalla: sin resplandor ni sombra de color, plano, y más pequeño que hoy. Pares aprobados: marrón sobre blanco 10,5; sobre amarillo 7,3; sobre beige 5,9; sobre celeste 5,8; blanco sobre rojo 6,3.
+| Color | Uso |
+| --- | --- |
+| Blanco | Fondo. |
+| Marrón #61340E | Texto. Sin bloques grandes rellenos. |
+| Marrón claro #875C38 | Texto de apoyo sobre blanco. |
+| Beige #D9C090 | Líneas y superficies suaves. |
+| Amarillo #FBD356 | Acción principal que no mueve dinero, selección, promociones. |
+| Celeste #7DCBE3 | Solo la banda de la portada. Nunca productos, categorías ni botones. |
+| Rojo #BB1F34 | Solo cobrar y confirmar una anulación. |
 
-## Tipografía (pareja nueva)
+Pares aprobados (contraste): marrón sobre blanco 10,5; sobre amarillo 7,3; sobre beige 5,9; sobre celeste 5,8; blanco sobre rojo 6,3.
 
-Títulos: Young Serif (serif cálida, eco de la letra Harrington del manual de marca). Texto y utilidad: Source Sans 3 (alternativa abierta a Myriad Pro, que es comercial). Ambas con licencia abierta (OFL), alojadas en el proyecto, sin peticiones externas.
-Escala fluida, cada paso al menos 1,25 veces el anterior: display 56 a 88 px, título 36 a 48, subtítulo 24 a 28, destacado 20, texto 17, pequeño 14, mínimo 13. Un solo display por pantalla. Títulos con interlineado 1,05, texto 1,55, máximo 62 caracteres por línea.
+## Botones
 
-## Tono: tres registros, no uno
+Tres niveles que se distinguen a simple vista: principal (amarillo, o rojo si es dinero), secundario (contorno) y terciario (solo texto e icono). Mínimo 48 px.
 
-1. Marca (títulos de sección y portada): breve, sensorial, cálido. Ejemplo: "El placer de saborear".
-2. Producto (carta y favoritos): una sola frase concreta, de largo distinto en cada producto, sin la misma estructura dos veces seguidas. Marcado como texto de demostración hasta tener las descripciones reales del local.
-3. Utilidad (horario, contacto, botones, avisos): directo, imperativo, sin adornos: "Llamar", "Cómo llegar", "Abrimos a las 9 a. m.".
-Prohibido explicar lo que ya se ve. Cada elemento dice una sola cosa.
+## Tipografía
 
-## Ritmo y composición
+Young Serif para títulos y precios, Source Sans 3 para lo demás. Alojadas en el proyecto. Texto mínimo de 14 px.
 
-No usar la misma tarjeta repetida. Alternar por sección: portada a sangre con capas; favoritos asimétricos (una grande, dos pequeñas en alturas distintas); constructor como escena inmersiva sobre fondo amarillo y celeste; promociones en franja horizontal desplazable con imanes; carta como lista editorial con fotos circulares (como la composición de círculos del manual de marca) y precios alineados a la derecha; historia con ola celeste; contacto con el horario como pieza gráfica.
-Formas: radios variados (píldora, 32, 48, círculo), olas SVG como separadores, recortes de fruta reales (fresa, frambuesa, cereza, kiwi) como capas con parallax suave. Nada de cajas cuadradas.
+## Composición
 
-## Horario (rediseño)
+- Portada: cabecera fija, fotos reales enmarcadas con rectángulos de marca, promociones enseguida, lo más pedido, carta por categorías (2 columnas en el teléfono, 3 en computador), armador de helado, historia y visita con foto, dirección, horario y enlace para llegar (sin mapa incrustado: las bases no permiten APIs externas).
+- Caja: saludo con las ventas del día, lo más pedido, categorías como control segmentado, precio grande bajo el nombre, pedido siempre a la vista en computador.
+- Factura: comprobante de unos 640 px, con las acciones fuera de la hoja.
+- Productos sin foto propia: recorte del material del local (el agua, una foto de uso libre de Unsplash). Una foto subida en Administración tiene prioridad.
 
-No usar una tarjeta de texto. Pieza gráfica: una barra de día de 6 a. m. a 10 p. m. con la franja abierta (9 a. m. a 7 p. m.) rellena en amarillo, un marcador de la hora actual y el texto de estado: "Abierto hasta las 7 p. m." o "Abrimos a las 9 a. m." (nunca "Cerrado" en negativo). Debajo, un dato verificado y útil: "Los domingos hay más gente entre las 3 y las 6 p. m." (ocupación del domingo en Google Maps: 87 % a las 3, 100 % a las 4, 95 % a las 5, 68 % a las 6).
+## Movimiento
 
-## Navegación móvil
+Curva de salida suave, solo `transform`, `opacity` y `clip-path`. Con movimiento reducido no hay desplazamientos ni escalas. Nada se anima al usar el teclado ni al filtrar listas.
 
-Barra inferior fija con 4 destinos de ancho igual, 64 px de alto y área de seguridad inferior. Íconos de la librería Lucide (licencia ISC), trazo de 2 px, tamaño 24 px, copiados como SVG en línea; nunca íconos dibujados a mano. Estado activo: color marrón y una píldora amarilla detrás del ícono, etiqueta de 12 px. Sin vidrio en la barra si el contraste cae de 4,5:1.
+Se usan: entrada de la portada una sola vez, aparición al bajar (si el navegador no la soporta, el contenido se ve normal), zoom de foto con cursor, presión en botones y productos, total que "salta" al cambiar, marca de venta aprobada, sacudida en pago o ingreso rechazado, avisos que entran y salen, menús que crecen desde su botón, esqueletos de carga.
 
-## Vidrio
+Descartadas de la lista del #49, y por qué:
 
-Solo en 2 o 3 etiquetas pequeñas sobre fotos. Con respaldo sólido (`@supports not (backdrop-filter: blur(1px))`). Nunca párrafos sobre vidrio.
+| Efecto | Motivo |
+| --- | --- |
+| Tilt 3D | Adorno que no informa y no existe en pantallas táctiles. |
+| Confeti | La venta se repite decenas de veces al día. |
+| Texto con brillo (shimmer, orgánico) y revelado de texto | Distrae de leer precios. El esqueleto ya indica la carga. |
+| Grupo de avatares y pila de tarjetas | No hay grupos ni pilas en la aplicación. |
+| Botón "me gusta" y "saber más" | No existen esas acciones. |
+| Casilla animada y campo que se disuelve al borrar | Acciones frecuentes: la respuesta debe ser inmediata. |
 
-## Movimiento: el momento memorable
+## Para aceptar una entrega
 
-Una sola idea fuerte y todo lo demás quieto.
-1. Animación decidida: la bola que cae a la copa (caída con rebote/resorte al agregar un producto o armar la copa). El constructor se verá en 3D (Three.js, WebGL) o con imágenes, aún por decidir. Si se implementa en 3D: copa de vidrio con refracción, bolas de helado con textura rugosa y volumen, caída con física (gravedad, rebote, aplastamiento y estiramiento), polvo de escarcha al aterrizar, sombra de contacto, cámara que se inclina con el puntero o el giroscopio, toppings (fresa, sirope que chorrea, granillo). El precio cambia con un contador de dígitos.
-2. Portada: capas de fruta con parallax y flotación lenta; el título entra una sola vez.
-3. Retroalimentación: todo toque responde en 100 ms o menos; transiciones de 150 a 400 ms.
-4. Respaldo obligatorio: sin WebGL, con movimiento reducido, con poca memoria (menos de 4 GB) o con batería baja se muestra una foto real de la copa y la selección cambia con una transición suave. Nunca una pantalla vacía.
-
-## Calidad mínima para aceptar una entrega
-
-Abierto y medido en 375, 768, 1024 y 1280 px (sin desbordes, sin recortes, controles táctiles de 48 px o más), sin errores de consola, sin la búsqueda de "," ni "-", contraste según los pares aprobados, foco visible con teclado, y revisión visual de cada sección.
+Abierta en 375, 768, 1024 y 1280 px sin desbordes ni recortes, controles de 48 px, foco visible, sin errores de consola y revisada a la vista, no solo medida.

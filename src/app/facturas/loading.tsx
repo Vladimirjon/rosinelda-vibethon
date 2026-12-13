@@ -1,22 +1,34 @@
 import { StaffPage } from "../../components/staff/staff-page";
 import { LoadingRegion, Skeleton } from "../../components/ui/skeleton";
 
-const filters = ["todas", "vigentes", "anuladas"];
+const filters = ["hoy", "ayer", "semana", "todas"];
 const rows = ["f1", "f2", "f3", "f4", "f5", "f6"];
 
 export default function InvoicesLoading() {
   return (
     <StaffPage path="/facturas">
-      <LoadingRegion className="grid max-w-5xl gap-5 px-5 py-6 md:px-8 md:py-8 lg:px-12">
-        <div className="flex flex-wrap gap-3">
-          <Skeleton className="h-12 min-w-0 flex-1 basis-40 rounded-lg" />
-          <Skeleton className="h-12 w-28 rounded-lg" />
+      <LoadingRegion className="staff-content grid gap-5">
+        <div className="grid gap-3">
+          <div className="staff-segments">
+            {filters.map((id) => (
+              <Skeleton className="h-12 w-14 rounded-lg sm:w-20" key={id} />
+            ))}
+          </div>
+          <div className="invoice-filters">
+            {["q", "desde", "hasta", "estado", "medio"].map((id) => (
+              <section className="grid min-w-0 gap-1" key={id}>
+                <Skeleton className="h-5 w-16 rounded" />
+                <Skeleton className="h-12 w-full rounded-lg" />
+              </section>
+            ))}
+            <div>
+              <Skeleton className="h-12 w-36 rounded-lg" />
+            </div>
+          </div>
         </div>
-
-        <div className="flex gap-4 py-2">
-          {filters.map((id) => (
-            <Skeleton className="h-6 w-20 rounded" key={id} />
-          ))}
+        <div className="flex flex-wrap justify-between gap-2">
+          <Skeleton className="h-7 w-28 rounded" />
+          <Skeleton className="h-6 w-36 rounded" />
         </div>
 
         <div className="border-t border-beige">

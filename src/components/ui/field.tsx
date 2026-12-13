@@ -7,7 +7,7 @@ import type {
 
 export function controlClassName(invalid?: boolean, className?: string) {
   return [
-    "block min-h-12 w-full rounded-lg bg-blanco px-3.5 py-2.5 text-[17px] text-marron caret-marron placeholder:text-marron-claro transition-colors duration-150 motion-reduce:transition-none disabled:cursor-not-allowed disabled:border-beige disabled:bg-beige disabled:text-marron",
+    "block min-h-12 w-full rounded-lg bg-blanco px-3.5 py-2.5 text-[17px] text-marron caret-marron placeholder:text-marron-claro disabled:cursor-not-allowed disabled:border-beige disabled:bg-beige disabled:text-marron",
     invalid ? "border-2 border-marron" : "border border-marron-claro",
     className,
   ]

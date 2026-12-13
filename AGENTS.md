@@ -19,7 +19,7 @@ Idioma: español de Ecuador en interfaz, documentación, issues, commits y comen
 - Los tokens viven solo en variables de entorno. Nunca en el repositorio, ni en capturas, ni en issues.
 - No se usan APIs externas. Sin datos reales de personas ni tarjetas.
 - Fuentes: Source Sans 3 (texto) y Young Serif (títulos), alojadas en el proyecto. Myriad Pro es comercial y no se sube.
-- Sistema de diseño en `docs/DESIGN.md`. Los 7 colores de la guía con su HEX exacto; el rojo solo en el botón principal.
+- Sistema de diseño en `docs/DESIGN.md`. Los 7 colores de la guía con su HEX exacto; el rojo solo para cobrar y para confirmar una anulación.
 
 ## Verificar antes de decir "listo"
 - Lint, tipos, pruebas y build en verde.

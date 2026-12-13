@@ -1,37 +1,69 @@
+import { ChevronDown, LogOut } from "lucide-react";
 import type { ReactNode } from "react";
-import type { StaffArea, StaffRole } from "./nav";
-
-const backgrounds = {
-  "/caja": "bg-amarillo",
-  "/facturas": "border-b-4 border-beige bg-blanco",
-  "/cocina": "bg-celeste",
-  "/admin": "bg-beige",
-};
+import { logout } from "../../app/ingresar/actions";
+import { BrandLogo } from "../brand/logo";
+import type { StaffRole } from "./nav";
 
 export function PageHeader({
-  area,
   title,
-  user,
-  action,
+  role,
+  tools,
 }: {
-  area: StaffArea;
   title: string;
-  user?: { username: string; role: StaffRole };
-  action?: ReactNode;
+  role?: StaffRole;
+  tools?: ReactNode;
 }) {
+  const name = role === "ADMIN" ? "Admin" : "Cajero";
+  const area = role === "ADMIN" ? "Administración" : "Caja";
+
   return (
-    <header
-      className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-5 py-7 md:px-8 md:py-9 lg:px-12 ${backgrounds[area]}`}
-    >
-      <h1 className="min-w-0 font-serif text-[30px] leading-[1.05] md:text-[40px]">
+    <header className="staff-header">
+      <BrandLogo
+        alt="La Rosinelda"
+        className="h-auto w-14 shrink-0 md:hidden"
+      />
+      <h1 className="min-w-0 flex-1 font-serif text-lg leading-tight md:text-[28px]">
         {title}
       </h1>
-      {user && (
-        <p className="min-w-0 text-[17px] wrap-anywhere max-md:hidden">
-          {user.username}, {user.role === "ADMIN" ? "administración" : "caja"}
-        </p>
+      {tools}
+      {role && (
+        <>
+          <button
+            className="staff-user staff-press"
+            popoverTarget="staff-account"
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-amarillo font-bold"
+            >
+              {name[0]}
+            </span>
+            <span className="grid text-left leading-tight">
+              <span className="font-semibold">{name}</span>
+              <span className="hidden text-sm text-marron-claro min-[400px]:block">
+                {area}
+              </span>
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className="shrink-0 max-sm:hidden"
+              size={16}
+            />
+          </button>
+          <form
+            action={logout}
+            className="staff-account"
+            id="staff-account"
+            popover="auto"
+          >
+            <button className="staff-logout" type="submit">
+              <LogOut aria-hidden="true" size={20} />
+              Cerrar sesión
+            </button>
+          </form>
+        </>
       )}
-      {action}
     </header>
   );
 }

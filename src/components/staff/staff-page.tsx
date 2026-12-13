@@ -1,13 +1,11 @@
 import {
   ChefHat,
   LayoutDashboard,
-  LogOut,
   Receipt,
   ShoppingBasket,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { logout } from "../../app/ingresar/actions";
 import { BrandLogo } from "../brand/logo";
 import { SkipLink } from "../skip-link";
 import { navFor, type StaffPath, type StaffRole } from "./nav";
@@ -24,13 +22,13 @@ export function StaffPage({
   user,
   path,
   summary,
-  action,
+  headerTools,
   children,
 }: {
-  user?: { username: string; role: StaffRole };
+  user?: { role: StaffRole };
   path: StaffPath;
   summary?: string;
-  action?: ReactNode;
+  headerTools?: ReactNode;
   children?: ReactNode;
 }) {
   const role: StaffRole =
@@ -47,13 +45,8 @@ export function StaffPage({
       <SkipLink />
       <div className="staff-chrome">
         <div className="staff-brand">
-          <BrandLogo alt="La Rosinelda" className="size-10 object-contain" />
+          <BrandLogo alt="La Rosinelda" className="h-auto w-24" />
         </div>
-        <p className="staff-user">
-          {user
-            ? `${user.username}, ${user.role === "ADMIN" ? "administración" : "caja"}`
-            : ""}
-        </p>
         <nav aria-label="Áreas del personal" className="staff-nav">
           {destinations.map(({ href, label }) => {
             const Icon = icons[href];
@@ -78,29 +71,18 @@ export function StaffPage({
             );
           })}
         </nav>
-        <form action={logout} className="staff-logout-form">
-          <button className="staff-logout" type="submit">
-            <LogOut aria-hidden="true" size={24} />
-            <span>Cerrar sesión</span>
-          </button>
-        </form>
       </div>
       <main className="min-w-0" id="contenido" tabIndex={-1}>
-        <PageHeader
-          action={action}
-          area={area.href}
-          title={area.label}
-          user={user}
-        />
+        <PageHeader role={user?.role} title={area.label} tools={headerTools} />
         {area.tabs && (
           <nav
             aria-label="Administración"
-            className="flex flex-wrap gap-x-5 border-b border-beige px-5 text-[17px] md:px-8 lg:px-12"
+            className="flex flex-wrap gap-1 border-b border-beige px-4 py-2 text-base md:px-6"
           >
             {area.tabs.map(({ href, label }) => (
               <Link
                 aria-current={path === href ? "page" : undefined}
-                className="inline-flex min-h-12 min-w-12 items-center justify-center decoration-2 underline-offset-8 hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline"
+                className="category-tab"
                 href={href}
                 key={href}
               >
@@ -115,7 +97,9 @@ export function StaffPage({
               {summary}
             </p>
             <p className="text-[17px] text-marron-claro">
-              Este módulo se está construyendo.
+              {path === "/cocina"
+                ? "Este módulo se está construyendo."
+                : "Vuelve a Caja para registrar una venta."}
             </p>
           </div>
         )}

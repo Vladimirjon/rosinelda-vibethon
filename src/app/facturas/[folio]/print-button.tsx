@@ -5,7 +5,7 @@ import { Button } from "../../../components/ui/button";
 
 export function PrintButton() {
   return (
-    <Button onClick={() => window.print()} variant="primary">
+    <Button onClick={() => window.print()} variant="accent">
       <Printer aria-hidden="true" size={20} />
       Imprimir
     </Button>

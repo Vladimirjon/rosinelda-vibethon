@@ -18,6 +18,7 @@ import type { PosProduct, PosSettings } from "./types";
 
 export function BuilderDialog({
   product,
+  initialDraft,
   containers,
   flavors,
   toppings,
@@ -26,6 +27,7 @@ export function BuilderDialog({
   onClose,
 }: {
   product: PosProduct | null;
+  initialDraft: BuilderDraft | undefined;
   containers: readonly PosProduct[];
   flavors: readonly PosProduct[];
   toppings: readonly PosProduct[];
@@ -35,37 +37,27 @@ export function BuilderDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const requestSeqRef = useRef(0);
-  const [draft, setDraft] = useState<BuilderDraft>(() =>
-    emptyBuilderDraft(containers[0]?.id ?? null),
+  const [draft, setDraft] = useState(
+    () => initialDraft ?? emptyBuilderDraft(null),
   );
   const [quotedTotalCents, setQuotedTotalCents] = useState<number | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const open = product !== null;
-
   useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
-    if (open) {
-      if (!el.open) el.showModal();
-    } else if (el.open) {
-      el.close();
-    }
+    if (!open) return;
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
   }, [open]);
-
-  useEffect(() => {
-    if (!product) return;
-    setDraft(emptyBuilderDraft(containers[0]?.id ?? null));
-    setQuotedTotalCents(null);
-    setQuoteError(null);
-    setQuoteLoading(false);
-  }, [product, containers]);
 
   const scoopsCount = countMapUnits(draft.flavors);
   const toppingsCount = countMapUnits(draft.toppings);
   const ready = isBuilderDraftReady(draft, settings);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt vuelve a pedir el total
   useEffect(() => {
     if (!product || !ready) {
       requestSeqRef.current += 1;
@@ -102,10 +94,19 @@ export function BuilderDialog({
           setQuoteLoading(false);
         }
       });
-  }, [product, draft, ready]);
+    return () => {
+      requestSeqRef.current += 1;
+    };
+  }, [product, draft, ready, attempt]);
+
+  function handleClose() {
+    dialogRef.current?.close();
+    onClose();
+  }
 
   function handleConfirm() {
     if (!product || !ready || quotedTotalCents === null || quoteLoading) return;
+    dialogRef.current?.close();
     onConfirm(product.id, builderDraftToOptions(draft));
   }
 
@@ -115,7 +116,7 @@ export function BuilderDialog({
       className="m-auto hidden max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl flex-col overflow-hidden rounded-2xl border border-beige bg-blanco p-0 text-marron backdrop:bg-marron/50 open:flex"
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        handleClose();
       }}
       ref={dialogRef}
     >
@@ -135,8 +136,9 @@ export function BuilderDialog({
             </div>
             <button
               aria-label="Cerrar constructor"
+              data-tooltip="Cerrar constructor"
               className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg text-marron hover:bg-blanco/50"
-              onClick={onClose}
+              onClick={handleClose}
               type="button"
             >
               <X aria-hidden="true" size={22} />
@@ -166,7 +168,7 @@ export function BuilderDialog({
                     return (
                       <button
                         aria-pressed={selected}
-                        className={`flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-lg px-4 py-2.5 text-left text-[16px] transition-colors duration-150 motion-reduce:transition-none ${
+                        className={`flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-lg px-4 py-2.5 text-left text-[16px] ${
                           selected
                             ? "border-2 border-marron bg-amarillo font-semibold text-marron"
                             : "border border-marron-claro bg-blanco text-marron hover:bg-beige"
@@ -188,7 +190,7 @@ export function BuilderDialog({
                               size={18}
                             />
                           )}
-                          <span className="truncate">{option.name}</span>
+                          <span className="min-w-0">{option.name}</span>
                         </span>
                         <span className="shrink-0 font-semibold tabular-nums">
                           +{formatUsd(option.priceCents)}
@@ -386,6 +388,12 @@ export function BuilderDialog({
                   size={18}
                 />
                 <span>{quoteError}</span>
+                <Button
+                  onClick={() => setAttempt((n) => n + 1)}
+                  variant="ghost"
+                >
+                  Reintentar
+                </Button>
               </p>
             )}
           </div>
@@ -416,19 +424,19 @@ export function BuilderDialog({
             )}
 
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button onClick={onClose} variant="secondary">
+              <Button onClick={handleClose} variant="secondary">
                 Cancelar
               </Button>
-              <button
-                className="inline-flex min-h-12 min-w-12 flex-1 cursor-pointer items-center justify-center rounded-lg bg-marron px-5 text-[17px] font-semibold text-blanco transition-colors duration-150 hover:underline hover:underline-offset-4 disabled:cursor-not-allowed disabled:bg-beige disabled:text-marron disabled:no-underline motion-reduce:transition-none sm:flex-none"
+              <Button
+                className="flex-1 sm:flex-none"
                 disabled={!ready || quoteLoading || quotedTotalCents === null}
                 onClick={handleConfirm}
-                type="button"
+                variant="accent"
               >
                 {quotedTotalCents !== null && !quoteLoading
                   ? `Agregar (${formatUsd(quotedTotalCents)})`
                   : "Agregar al pedido"}
-              </button>
+              </Button>
             </div>
           </div>
         </>

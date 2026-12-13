@@ -312,7 +312,7 @@ export function ProductForm({
         </Field>
 
         <div className="flex flex-wrap items-center gap-3 pt-2">
-          <Button disabled={pending} type="submit" variant="primary">
+          <Button disabled={pending} type="submit" variant="accent">
             {pending ? "Guardando..." : "Guardar"}
           </Button>
           <Link className={buttonClassName("secondary")} href="/admin/catalogo">

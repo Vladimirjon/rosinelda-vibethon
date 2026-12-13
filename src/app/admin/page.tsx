@@ -26,12 +26,12 @@ export default async function AdminPage({
 
   return (
     <StaffPage path="/admin" user={user}>
-      <div className="grid min-w-0 gap-8 px-5 py-6 md:px-8 md:py-8 lg:px-12">
-        <nav aria-label="Periodo de ventas" className="flex flex-wrap gap-2">
+      <div className="staff-content grid min-w-0 gap-6">
+        <nav aria-label="Periodo de ventas" className="staff-segments">
           {ranges.map(({ value, label }) => (
             <Link
               aria-current={data.range === value ? "page" : undefined}
-              className="inline-flex min-h-12 min-w-12 items-center justify-center px-3 text-[17px] text-marron underline-offset-4 hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline"
+              className="category-tab"
               href={`/admin?rango=${value}`}
               key={value}
             >
@@ -42,7 +42,7 @@ export default async function AdminPage({
 
         <section aria-label="Resumen de ventas" className="grid gap-2">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-2">
-            <p className="max-w-full break-all font-serif text-5xl leading-none text-marron tabular-nums md:text-[72px]">
+            <p className="max-w-full font-serif text-4xl leading-none text-marron tabular-nums md:text-5xl">
               {formatUsd(data.totalCents)}
             </p>
             <p className="flex flex-wrap gap-x-3 text-[17px] text-marron tabular-nums">

@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gt, isNull, lte, or } from "drizzle-orm";
 import { cache } from "react";
+import { productPhoto } from "../catalog/meta";
 import { getDatabase } from "../db/client";
 import { categories, products, promotions, settings } from "../db/schema";
 
@@ -61,7 +62,11 @@ export const readSite = cache(async () => {
   // El marcador de demostración no es una foto: se trata como "sin foto".
   const all = rows.map((row) => ({
     ...row,
-    imageUrl: row.imageUrl.startsWith("https://") ? row.imageUrl : null,
+    imageUrl: /^(https:\/\/|\/productos\/)/.test(
+      productPhoto(row.name, row.imageUrl),
+    )
+      ? productPhoto(row.name, row.imageUrl)
+      : null,
   }));
   const simple = all.filter((row) => row.kind === "SIMPLE");
   // La portada abre con la categoría del helado de premio (las copas),

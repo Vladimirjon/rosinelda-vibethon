@@ -17,7 +17,7 @@ export function StockBar({
       }`}
     >
       <div
-        className={`h-full transition-[width] duration-150 motion-reduce:transition-none ${
+        className={`h-full ${
           low
             ? stockPct > 0
               ? "border-r border-marron bg-amarillo"

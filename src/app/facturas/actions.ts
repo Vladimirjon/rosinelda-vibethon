@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "../../server/auth";
 import { getDatabase } from "../../server/db/client";
 import { voidInvoice } from "../../server/sales";
@@ -18,12 +19,14 @@ export async function voidInvoiceAction(
     return { error: "Escribe el motivo, de 3 a 200 caracteres.", reason };
   }
 
+  let voided = false;
   try {
     const result = await voidInvoice(await getDatabase(), {
       adminId: admin.id,
       folio,
       reason,
     });
+    voided = result.status === "voided";
     if (result.status === "not_found") {
       return { error: "Esa factura no existe.", reason };
     }
@@ -40,5 +43,6 @@ export async function voidInvoiceAction(
     revalidatePath(path);
   }
   revalidatePath(`/facturas/${folio}`);
+  if (voided) redirect(`/facturas/${folio}?anulada=1`);
   return {};
 }

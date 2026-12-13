@@ -1,15 +1,25 @@
 import { eq } from "drizzle-orm";
-import { StaffPage } from "../../components/staff/staff-page";
 import { requireUser } from "../../server/auth";
 import { listActiveCatalogProducts } from "../../server/catalog";
 import { getDatabase } from "../../server/db/client";
 import { customers, settings } from "../../server/db/schema";
+import { readCashierToday } from "../../server/invoices";
+import { shopTimeZone } from "../../server/invoices/format";
 import { CashierPos } from "./cashier-pos";
 
 export default async function CashierPage() {
   const user = await requireUser();
   const db = await getDatabase();
-  const [activeProducts, [config], buyers] = await Promise.all([
+  const now = new Date();
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: shopTimeZone,
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(now),
+  );
+  const greeting = `${hour < 12 ? "Buenos días" : "Buenas tardes"}, ${user.username}`;
+  const [activeProducts, [config], buyers, today] = await Promise.all([
     listActiveCatalogProducts(db),
     db
       .select({
@@ -24,6 +34,7 @@ export default async function CashierPage() {
       .select({ id: customers.id, name: customers.displayName })
       .from(customers)
       .orderBy(customers.displayName),
+    readCashierToday(db, user.id, now),
   ]);
 
   if (!config) {
@@ -42,15 +53,16 @@ export default async function CashierPage() {
   );
 
   return (
-    <StaffPage path="/caja" user={user}>
-      <CashierPos
-        containers={containers}
-        customers={buyers}
-        flavors={flavors}
-        sellableProducts={sellableProducts}
-        settings={config}
-        toppings={toppings}
-      />
-    </StaffPage>
+    <CashierPos
+      containers={containers}
+      customers={buyers}
+      flavors={flavors}
+      greeting={greeting}
+      today={today}
+      role={user.role}
+      sellableProducts={sellableProducts}
+      settings={config}
+      toppings={toppings}
+    />
   );
 }

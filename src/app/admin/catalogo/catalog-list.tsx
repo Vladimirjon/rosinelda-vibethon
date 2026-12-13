@@ -142,6 +142,7 @@ export function CatalogList({
             {query && (
               <button
                 aria-label="Limpiar búsqueda"
+                data-tooltip="Limpiar búsqueda"
                 className="absolute top-0 right-0 inline-flex size-12 cursor-pointer items-center justify-center rounded-lg text-marron hover:bg-beige"
                 onClick={() => setQuery("")}
                 type="button"
@@ -151,17 +152,10 @@ export function CatalogList({
             )}
           </div>
 
-          <fieldset
-            aria-label="Filtrar por estado"
-            className="inline-flex overflow-hidden rounded-lg border border-marron-claro"
-          >
+          <fieldset aria-label="Filtrar por estado" className="staff-segments">
             <button
               aria-pressed={filter === "active"}
-              className={`min-h-12 min-w-12 cursor-pointer whitespace-nowrap px-4 text-[16px] font-semibold transition-colors duration-150 motion-reduce:transition-none ${
-                filter === "active"
-                  ? "bg-marron text-blanco"
-                  : "bg-blanco text-marron hover:bg-beige"
-              }`}
+              className="category-tab"
               onClick={() => setFilter("active")}
               type="button"
             >
@@ -169,11 +163,7 @@ export function CatalogList({
             </button>
             <button
               aria-pressed={filter === "all"}
-              className={`min-h-12 min-w-12 cursor-pointer whitespace-nowrap border-l border-marron-claro px-4 text-[16px] font-semibold transition-colors duration-150 motion-reduce:transition-none ${
-                filter === "all"
-                  ? "bg-marron text-blanco"
-                  : "bg-blanco text-marron hover:bg-beige"
-              }`}
+              className="category-tab"
               onClick={() => setFilter("all")}
               type="button"
             >
@@ -183,7 +173,7 @@ export function CatalogList({
         </div>
 
         <Link
-          className={buttonClassName("primary")}
+          className={buttonClassName("accent")}
           href="/admin/catalogo/nuevo"
         >
           <Plus aria-hidden="true" size={20} />
@@ -283,6 +273,7 @@ export function CatalogList({
                           <div className="flex items-center gap-1 md:order-5 md:gap-2">
                             <Link
                               aria-label={`Editar ${item.name}`}
+                              data-tooltip={`Editar ${item.name}`}
                               className={buttonClassName(
                                 "ghost",
                                 "px-3 text-[16px]",
