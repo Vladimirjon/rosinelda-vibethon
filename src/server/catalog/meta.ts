@@ -30,6 +30,32 @@ export function hasProductImage(imageUrl: string) {
   return trimmed.length > 0 && trimmed !== FALLBACK_DEMO_IMAGE;
 }
 
+// Fotos por defecto para lo que el local no fotografió: recortes de su propio
+// material y, para el agua, una foto de uso libre de Unsplash (Z2NCX2qIIjg).
+// Una foto subida en Administración tiene prioridad.
+const DEFAULT_PHOTOS = new Set([
+  "agua-embotellada",
+  "arma-tu-helado",
+  "chocolate",
+  "cono-de-barquillo",
+  "copa-de-mora",
+  "copa-sencilla",
+  "granola",
+  "jugo-de-mora",
+]);
+
+export function productPhoto(name: string, imageUrl: string) {
+  if (hasProductImage(imageUrl)) return imageUrl;
+  const slug = name.trim().toLocaleLowerCase("es-EC").replaceAll(" ", "-");
+  return DEFAULT_PHOTOS.has(slug) ? `/productos/${slug}.webp` : imageUrl;
+}
+
+export function withProductPhoto<T extends { name: string; imageUrl: string }>(
+  row: T,
+): T {
+  return { ...row, imageUrl: productPhoto(row.name, row.imageUrl) };
+}
+
 export function productInitial(name: string) {
   const first = Array.from(name.trim())[0];
   return first ? first.toLocaleUpperCase("es-EC") : "?";

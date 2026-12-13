@@ -19,6 +19,7 @@ import {
   type ProductFieldErrors,
   type ProductFormValues,
   type ProductKind,
+  withProductPhoto,
 } from "./meta";
 
 type Database = Awaited<ReturnType<typeof getDatabase>>;
@@ -258,7 +259,7 @@ export async function listCategories(db?: Database) {
 
 export async function listCatalogForAdmin(db?: Database) {
   const database = db ?? (await getDatabase());
-  return database
+  const rows = await database
     .select({
       id: products.id,
       categoryId: products.categoryId,
@@ -273,11 +274,12 @@ export async function listCatalogForAdmin(db?: Database) {
     .from(products)
     .innerJoin(categories, eq(products.categoryId, categories.id))
     .orderBy(asc(categories.name), asc(products.name), asc(products.id));
+  return rows.map(withProductPhoto);
 }
 
 export async function listActiveCatalogProducts(db?: Database) {
   const database = db ?? (await getDatabase());
-  return database
+  const rows = await database
     .select({
       id: products.id,
       categoryId: products.categoryId,
@@ -292,6 +294,7 @@ export async function listActiveCatalogProducts(db?: Database) {
     .innerJoin(categories, eq(products.categoryId, categories.id))
     .where(eq(products.active, true))
     .orderBy(asc(categories.name), asc(products.name), asc(products.id));
+  return rows.map(withProductPhoto);
 }
 
 export async function isProductUsedInSales(db: Database, productId: number) {
