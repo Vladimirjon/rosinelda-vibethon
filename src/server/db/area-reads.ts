@@ -1,6 +1,6 @@
-import { and, count, countDistinct, eq, isNull, lte } from "drizzle-orm";
+import { count, countDistinct, eq, isNull, lte } from "drizzle-orm";
 import { getDatabase } from "./client";
-import { invoices, orders, products, supplies } from "./schema";
+import { invoices, products, supplies } from "./schema";
 
 export async function readCashierCounts() {
   const db = await getDatabase();
@@ -17,16 +17,6 @@ export async function readCashierCounts() {
 export async function countValidSales() {
   const db = await getDatabase();
   return db.$count(invoices, isNull(invoices.voidAt));
-}
-
-export async function countPreparingOrders() {
-  const db = await getDatabase();
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(orders)
-    .innerJoin(invoices, eq(orders.id, invoices.orderId))
-    .where(and(eq(orders.kitchenState, "PREPARING"), isNull(invoices.voidAt)));
-  return total;
 }
 
 export async function countProducts() {

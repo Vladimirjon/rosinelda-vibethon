@@ -16,6 +16,7 @@ import {
   voidInvoice,
 } from ".";
 import { type AttemptOptions, attemptSale, closeSchema } from "./close";
+import { advanceKitchenOrder, listKitchenOrders } from "./kitchen";
 
 const {
   categories,
@@ -1044,6 +1045,122 @@ async function addAdmin() {
     active: true,
   });
 }
+
+test("cocina lista ventas vigentes por hora de emisión con cantidades y opciones históricas", async () => {
+  const first = await request(builder);
+  await closeSale(db, first);
+  await closeSale(db, await request());
+  const last = await request([
+    { productId: 1, qty: 1 },
+    {
+      productId: 2,
+      qty: 1,
+      options: [
+        { productId: 6, qty: 1 },
+        { productId: 4, qty: 1 },
+      ],
+    },
+  ]);
+  await closeSale(db, last);
+  await advanceKitchenOrder(db, last.orderId, "PREPARING");
+  const older = new Date("2026-12-12T16:00:00Z");
+  const newer = new Date("2026-12-12T16:01:00Z");
+  await db
+    .update(invoices)
+    .set({ issuedAt: older })
+    .where(eq(invoices.number, 3));
+  await db
+    .update(invoices)
+    .set({ issuedAt: newer })
+    .where(eq(invoices.number, 1));
+  await db
+    .update(products)
+    .set({ name: "Sabor nuevo", needsKitchen: false })
+    .where(eq(products.id, 4));
+
+  const queue = await listKitchenOrders(observer);
+  expect(
+    queue.map(({ folio, issuedAt, state }) => ({ folio, issuedAt, state })),
+  ).toEqual([
+    { folio: 3, issuedAt: older.getTime(), state: "READY" },
+    { folio: 1, issuedAt: newer.getTime(), state: "PREPARING" },
+  ]);
+  expect(queue[0].items).toMatchObject([
+    { name: "Agua", qty: 1, options: [] },
+    {
+      name: "Helado armado",
+      qty: 1,
+      options: [
+        { name: "Mora", qty: 1 },
+        { name: "Copa", qty: 1 },
+      ],
+    },
+  ]);
+  expect(queue[1].items).toMatchObject([
+    {
+      name: "Helado armado",
+      qty: 2,
+      options: [
+        { name: "Cono", qty: 1 },
+        { name: "Mora", qty: 2 },
+        { name: "Granola", qty: 1 },
+      ],
+    },
+  ]);
+});
+
+test("cocina aplica cada transición una vez y descarta pedidos entregados", async () => {
+  const input = await request(builder);
+  await closeSale(db, input);
+  await expect(advanceKitchenOrder(db, input.orderId, "READY")).resolves.toBe(
+    false,
+  );
+  const taps = await Promise.all([
+    advanceKitchenOrder(db, input.orderId, "PREPARING"),
+    advanceKitchenOrder(db, input.orderId, "PREPARING"),
+  ]);
+  expect(taps.sort()).toEqual([false, true]);
+  await expect(listKitchenOrders(observer)).resolves.toMatchObject([
+    { state: "READY" },
+  ]);
+  await expect(advanceKitchenOrder(db, input.orderId, "READY")).resolves.toBe(
+    true,
+  );
+  await expect(advanceKitchenOrder(db, input.orderId, "READY")).resolves.toBe(
+    false,
+  );
+  await expect(listKitchenOrders(observer)).resolves.toEqual([]);
+});
+
+test("cocina ignora facturas anuladas y pedidos sin factura", async () => {
+  await addAdmin();
+  const input = await request(builder);
+  await closeSale(db, input);
+  await advanceKitchenOrder(db, input.orderId, "PREPARING");
+  await voidInvoice(db, { adminId: 3, folio: 1, reason: "Pedido equivocado" });
+  const openId = randomUUID();
+  await db.insert(orders).values({
+    id: openId,
+    cashierId: 1,
+    revision: 0,
+    kitchenState: "PREPARING",
+    createdAt: new Date(),
+  });
+
+  await expect(listKitchenOrders(observer)).resolves.toEqual([]);
+  await expect(advanceKitchenOrder(db, input.orderId, "READY")).resolves.toBe(
+    false,
+  );
+  await expect(advanceKitchenOrder(db, openId, "PREPARING")).resolves.toBe(
+    false,
+  );
+  await expect(
+    db
+      .select({ state: orders.kitchenState })
+      .from(orders)
+      .where(eq(orders.id, input.orderId)),
+  ).resolves.toEqual([{ state: "READY" }]);
+});
 
 test("anular devuelve lo que salió, una sola vez, y no reutiliza el folio", async () => {
   await addAdmin();

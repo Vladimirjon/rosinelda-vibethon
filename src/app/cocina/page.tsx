@@ -1,13 +1,12 @@
 import { StaffPage } from "../../components/staff/staff-page";
 import { requireUser } from "../../server/auth";
-import { countPreparingOrders } from "../../server/db/area-reads";
+import { KitchenQueue } from "./kitchen-queue";
 
 export default async function KitchenPage() {
   const user = await requireUser();
-  const total = await countPreparingOrders();
-  const summary = total
-    ? `${total} ${total === 1 ? "pedido" : "pedidos"} en preparación.`
-    : "No hay pedidos en preparación.";
-
-  return <StaffPage path="/cocina" summary={summary} user={user} />;
+  return (
+    <StaffPage path="/cocina" user={user}>
+      <KitchenQueue />
+    </StaffPage>
+  );
 }
