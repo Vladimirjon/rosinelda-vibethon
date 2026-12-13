@@ -36,6 +36,7 @@ export function OrderPanel({
   onCharge,
   paymentOpen = false,
   onClose,
+  dropKey,
 }: {
   discount: number;
   onDiscount: (percent: number) => void;
@@ -53,6 +54,7 @@ export function OrderPanel({
   onCharge: () => void;
   paymentOpen?: boolean;
   onClose?: () => void;
+  dropKey: number;
 }) {
   const unitCount = countCartUnits(entries);
   // El panel existe dos veces (lateral y celular): cada uno con su id.
@@ -78,7 +80,7 @@ export function OrderPanel({
         <ScoopDrop
           scoops={
             unitCount
-              ? [{ id: String(unitCount), color: "var(--color-rojo)" }]
+              ? [{ id: String(dropKey), color: "var(--color-amarillo)" }]
               : []
           }
           size={36}

@@ -2,6 +2,7 @@
 
 import { Search, ShoppingBasket, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ScoopDrop } from "../../components/brand/scoop-drop";
 import { OfflineNotice } from "../../components/offline-notice";
 import type { StaffRole } from "../../components/staff/nav";
 import { StaffPage } from "../../components/staff/staff-page";
@@ -204,6 +205,13 @@ export function CashierPos({
   }, [cart.entries.length]);
 
   const unitCount = countCartUnits(cart.entries);
+  // La bola cae solo cuando se agrega, no al quitar.
+  const previousUnits = useRef(unitCount);
+  const [dropKey, setDropKey] = useState(0);
+  useEffect(() => {
+    if (unitCount > previousUnits.current) setDropKey((key) => key + 1);
+    previousUnits.current = unitCount;
+  }, [unitCount]);
   const quoteReady = quoteOrderId === cart.orderId;
 
   useEffect(() => {
@@ -460,6 +468,7 @@ export function CashierPos({
         className="hidden border-l border-beige bg-blanco lg:sticky lg:top-(--staff-header-height) lg:flex lg:h-[calc(100dvh-var(--staff-header-height))] lg:flex-col"
       >
         <OrderPanel
+          dropKey={dropKey}
           entries={cart.entries}
           onCharge={handleOpenPayment}
           paymentOpen={paymentOpen}
@@ -480,6 +489,10 @@ export function CashierPos({
 
       {cart.entries.length > 0 && !mobileOrderOpen && !paymentOpen && (
         <div className="fixed right-0 bottom-[calc(64px+env(safe-area-inset-bottom))] left-0 z-10 flex items-center justify-between gap-2 border-t border-beige bg-blanco px-3 py-2 md:bottom-0 md:left-(--staff-sidebar-width) md:px-6 lg:hidden">
+          <ScoopDrop
+            scoops={[{ id: String(dropKey), color: "var(--color-amarillo)" }]}
+            size={28}
+          />
           <div className="hidden min-w-0 sm:block">
             <p className="text-sm text-marron-claro tabular-nums">
               {unitCount} {unitCount === 1 ? "producto" : "productos"}
@@ -532,6 +545,7 @@ export function CashierPos({
         {mobileOrderOpen && <OfflineNotice />}
         {mobileOrderOpen && (
           <OrderPanel
+            dropKey={dropKey}
             entries={cart.entries}
             onCharge={handleOpenPayment}
             discount={discount}
