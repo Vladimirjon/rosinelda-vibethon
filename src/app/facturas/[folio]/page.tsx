@@ -14,6 +14,7 @@ import { formatFolio, formatIssuedAt } from "../../../server/invoices/format";
 import { formatUsd } from "../../../server/money";
 import { parseContact } from "../../../server/site/contact";
 import { PrintButton } from "./print-button";
+import { TicketQr } from "./ticket-qr";
 import { VoidForm } from "./void-form";
 
 export default async function InvoicePage({
@@ -193,6 +194,8 @@ export default async function InvoicePage({
               </>
             )}
           </dl>
+
+          <TicketQr token={invoice.qrToken} />
 
           <footer className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-beige pt-3">
             <p className="font-serif text-sm">El placer de saborear</p>
