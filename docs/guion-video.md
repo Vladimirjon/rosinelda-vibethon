@@ -10,14 +10,14 @@
 | Tiempo | Qué se hace en pantalla (clic a clic, con rutas y nombres de botones reales) | Qué se dice |
 | --- | --- | --- |
 | 0:00 a 0:10 | Abrir `https://rosinelda-vibethon-topaz.vercel.app` en computador (1280 px). Dejar visible la portada con el logo, el título `El placer de saborear` y las fotos reales. | Esta es la aplicación web para La Rosinelda, heladería, frutería y cafetería de Ibarra desde 1988, hecha para el VibeThon 2026. |
-| 0:10 a 0:20 | Bajar despacio por `Promociones` y `Lo que más piden` (mora y guanábana en barquillo) sin hacer clic todavía. | No tienen sitio propio, suben promos a Facebook y necesitan cobrar rápido en efectivo o transferencia sin perder pedidos. |
+| 0:10 a 0:20 | Bajar despacio por `La carta` y abrir `Favoritos` (mora y guanábana en barquillo). | No tienen sitio propio, suben promos a Facebook y necesitan cobrar rápido en efectivo o transferencia sin perder pedidos. |
 
 ## Tramo 2: Frontend, app y sitio en celular y computador (0:20 a 1:00)
 
 | Tiempo | Qué se hace en pantalla (clic a clic, con rutas y nombres de botones reales) | Qué se dice |
 | --- | --- | --- |
-| 0:20 a 0:34 | En `/` (computador), señalar la barra superior (`Carta`, `Promos`, `Arma tu helado`, `Visítanos`). Hacer clic en `Ver la carta`, recorrer categorías y bajar hasta `Visítanos` para mostrar dirección, horario, teléfono y el botón `Cómo llegar`. | Una sola app reúne el sitio público y la gestión del local. Aquí están la carta, las promociones editables y cómo llegar, sin APIs externas. |
-| 0:34 a 0:47 | Activar vista móvil de 375 px en DevTools (o mostrar la ventana a 375 px). Desplazar `/` para ver la carta en dos columnas y bajar al bloque `Arma tu helado` con controles táctiles grandes. | En celular la carta pasa a dos columnas y todos los botones miden al menos 48 píxeles, pensado para que las familias recorran los sabores desde el teléfono. |
+| 0:20 a 0:34 | En `/` (computador), señalar la barra superior (`Carta`, `Arma tu helado`, `Promos`, `Visítanos`). Hacer clic en `Arma tu helado`, agregar dos sabores y un topping, y bajar hasta `Visítanos` para mostrar dirección, horario, teléfono y el botón `Cómo llegar`. | Una sola app reúne el sitio público y la gestión del local. Aquí están la carta, las promociones editables y cómo llegar, sin APIs externas. |
+| 0:34 a 0:47 | Activar vista móvil de 375 px en DevTools (o mostrar la ventana a 375 px). Deslizar la carta de lado y tocar `Arma tu helado` en la barra de abajo: el helado queda a la vista mientras se eligen los sabores. | En celular la carta se desliza con el pulgar, la navegación queda abajo y todos los botones miden al menos 48 píxeles, pensado para que las familias recorran los sabores desde el teléfono. |
 | 0:47 a 1:00 | Volver a 1280 px y cambiar a la pestaña ya iniciada en `/caja` (cuenta `admin`, sin pasar por `/ingresar` ni mostrar contraseñas). Señalar el menú `Caja`, `Facturas`, `Cocina` y `Administración`. | Para el equipo del local hay acceso por rol: cajero y administrador. Desde aquí se entra a caja, facturas, cocina y administración, todo con el mismo sistema visual. |
 
 ## Tramo 3: Backend y mapa de la base (1:00 a 1:40)
