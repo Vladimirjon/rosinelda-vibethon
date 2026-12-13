@@ -749,3 +749,115 @@ select {
   background: var(--color-beige);
   cursor: wait;
 }
+
+/* Vibe Pack: la bola que cae a la copa. El ancho manda (--cup). */
+.scoop-drop {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--cup);
+  height: calc(var(--cup) * 1.45);
+}
+
+.scoop-ball {
+  position: absolute;
+  z-index: 1;
+  left: 24%;
+  bottom: calc(var(--cup) * 0.62);
+  width: 52%;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--color-marron) 35%, transparent);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 30%,
+    color-mix(in srgb, currentColor 50%, white),
+    currentColor 62%,
+    color-mix(in srgb, currentColor 82%, black)
+  );
+  transform-origin: 50% 100%;
+  animation: scoop-fall 420ms cubic-bezier(0.45, 0, 0.7, 0.4) both;
+}
+
+/* Con dos o tres bolas se reparten. El último hijo es el cono o la copa. */
+.scoop-ball:nth-child(1):not(:nth-last-child(2)) {
+  left: 4%;
+}
+
+.scoop-ball:nth-child(2) {
+  left: 44%;
+}
+
+.scoop-ball:nth-child(3) {
+  bottom: calc(var(--cup) * 0.93);
+  left: 24%;
+}
+
+.scoop-holder {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 4%;
+  bottom: calc(var(--cup) * 0.26);
+  height: calc(var(--cup) * 0.44);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: var(--color-beige);
+}
+
+.scoop-holder::after {
+  content: "";
+  position: absolute;
+  top: 98%;
+  left: 24%;
+  width: 52%;
+  height: calc(var(--cup) * 0.26);
+  background: inherit;
+  clip-path: polygon(42% 0, 58% 0, 58% 72%, 100% 100%, 0 100%, 42% 72%);
+}
+
+.scoop-drop[data-cone="true"] .scoop-holder {
+  inset-inline: 18%;
+  bottom: 0;
+  height: calc(var(--cup) * 0.72);
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      transparent 0 8%,
+      color-mix(in srgb, var(--color-marron-claro) 55%, transparent) 8% 10%
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 8%,
+      color-mix(in srgb, var(--color-marron-claro) 55%, transparent) 8% 10%
+    ),
+    var(--color-beige);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.scoop-drop[data-cone="true"] .scoop-holder::after {
+  display: none;
+}
+
+@keyframes scoop-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-90%);
+  }
+  20% {
+    opacity: 1;
+  }
+  60% {
+    transform: translateY(0) scale(1.14, 0.84);
+  }
+  80% {
+    transform: translateY(-10%) scale(0.95, 1.05);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scoop-ball {
+    animation: none;
+  }
+}
