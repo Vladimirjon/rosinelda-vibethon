@@ -17,9 +17,23 @@ Dos funciones en una sola aplicación responsive:
 | Pago simulado: efectivo, tarjeta de prueba y transferencia | `/caja`, al cobrar |
 | Facturas: consultar, imprimir y anular | `/facturas` |
 | Inventario, recetas e historial | `/admin/inventario` |
-| Panel de ventas y reposición | `/admin` |
+| Panel: ventas por hora y sabor, y reposición | `/admin` |
+| Cocina: pedidos en preparación, listos y entregados | `/cocina` |
+| Ticket público con código QR | `/ticket/[token]` |
+| Programa de puntos: con 10 puntos, un helado gratis | `/caja`, al cobrar |
+| Helado del día | `/` y `/caja` |
 | Acceso por rol (administrador y cajero) | `/ingresar` |
 | Sitio público y su panel | `/` y `/admin/sitio` |
+
+**Vibe Pack:** el logo SVG con los 7 colores de la guía, y la micro-animación "bola que cae a la copa", que se ve al armar un helado en la portada y en la caja, y al agregar un producto al pedido.
+
+## Recorrido de prueba
+
+1. Entra en `/ingresar` con la cuenta de cajero.
+2. En la caja toca "Cono de mora", agrega y cobra. Prueba efectivo, tarjeta rechazada y luego aprobada.
+3. Abre la factura: imprime o escanea el QR.
+4. Entra en Cocina: el pedido aparece en segundos. Márcalo "Listo" y "Entregado".
+5. Con la cuenta de administración, revisa el panel, el inventario (el stock bajó) y anula la factura: el stock y los puntos vuelven.
 
 ## Regla central
 
@@ -42,6 +56,7 @@ Un solo proyecto desplegado en Vercel: pantallas y rutas del servidor en Next.js
 | Base de datos | Turso con @libsql/client, Drizzle ORM y Drizzle Kit | 0.18.0, 0.45.4, 0.31.11 |
 | Validación, pruebas y formato | Zod, Vitest y Biome | 4.6.7, 5.1.2, 2.6.10 |
 | Imágenes e iconos | Vercel Blob (@vercel/blob) y Lucide (lucide-react) | 2.9.0, 1.90.0 |
+| Código QR | qrcode-generator | 2.0.4 |
 | Tipografía | Young Serif y Source Sans 3 (licencia OFL) | alojadas en el proyecto |
 
 Las versiones de los paquetes provienen del [registro de npm](https://registry.npmjs.org/) y de su caché local. Node.js y pnpm corresponden a las versiones de la máquina.
@@ -90,10 +105,9 @@ Decisiones clave: el precio de catálogo incluye IVA (15 %, configurable); el di
 
 El desarrollo se hizo con asistencia de IA, como permiten las bases. La persona define las decisiones y responde por el resultado; las herramientas se reparten el trabajo:
 
-- **Claude (Anthropic):** planificación, arquitectura, revisión de cada entrega contra su criterio de terminado, y verificación en navegador.
-- **Codex (OpenAI):** esquema y lógica de datos, transacciones, pruebas y revisión independiente del código.
-- **Antigravity (Google):** diseño de interfaz, prototipos y exploración.
-- **Copilot (GitHub):** tareas pequeñas de interfaz.
+- **Claude (Anthropic):** planificación, arquitectura, integración, correcciones puntuales y verificación en navegador.
+- **Codex (OpenAI):** esquema y lógica de datos, transacciones, pruebas, el rediseño, la cocina y los extras.
+- **Antigravity (Google):** propuesta de diseño, prototipos y revisión independiente del código.
 
 Cómo se trabajó con ellas: cada tarea tiene un issue con su "Terminado cuando"; un agente implementa en una rama aparte, otro revisa de forma independiente, y nada se da por listo sin medirlo (pruebas, tamaños de pantalla de 375 a 1280 px, detector de diseño). La investigación de la heladería, el estudio de usuarios y las decisiones están en [docs/](docs/).
 
@@ -129,6 +143,7 @@ Para subir las fotos reales optimizadas (archivos `<slug>.webp`) a Vercel Blob, 
 - [Plan y decisiones](docs/PLAN.md) y [lista de issues](docs/ISSUES.md)
 - [Esquema de datos y pruebas de la venta](docs/datos.md)
 - [Sistema de diseño](docs/DESIGN.md) y [diseño y producto](docs/diseno.md)
+- [Entrevista en el local](docs/ENTREVISTA.md)
 - [Investigación de La Rosinelda](docs/investigacion.md), [estudio de UX](docs/estudio-ux.md) y [referencias verificadas](docs/referencias-ux.md)
 - [Reglas del repositorio](AGENTS.md)
 
@@ -138,4 +153,4 @@ Pagos, facturas, clientes y precios son de demostración: sin pasarela real, sin
 
 ## Licencias de terceros
 
-Young Serif y Source Sans 3 (SIL OFL 1.1), Lucide (ISC). Myriad Pro, la fuente oficial de la marca, es comercial y no se incluye. El logo, las fotos y los textos de marca pertenecen a La Rosinelda.
+Young Serif y Source Sans 3 (SIL OFL 1.1), Lucide (ISC), qrcode-generator (MIT). La foto del agua embotellada es de [Unsplash](https://unsplash.com/photos/blue-lid-clear-plastic-bottle-Z2NCX2qIIjg), de uso libre; las demás salen del material del local. Myriad Pro, la fuente oficial de la marca, es comercial y no se incluye. El logo, las fotos y los textos de marca pertenecen a La Rosinelda.
