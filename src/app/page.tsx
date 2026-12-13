@@ -1,20 +1,22 @@
-import { ArrowDown, ArrowUpRight, MapPin, Phone } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
-import { BrandLogo } from "../components/brand/logo";
-import { ScoopDrop, scoopsFrom } from "../components/brand/scoop-drop";
 import { SkipLink } from "../components/skip-link";
-import { formatUsd } from "../server/money";
 import { readFlavorOfDay } from "../server/panel";
+import { REWARD_POINTS } from "../server/sales/points";
 import { readSite, type SiteProduct } from "../server/site";
 import { quoteSiteBuilder, readSiteBuilder } from "../server/site/builder";
 import { parseContact, parseHours } from "../server/site/contact";
 import { siteUrl } from "../server/site/url";
+import { ScoopPhoto } from "./sitio/ice-cream";
 import { IceCreamBuilder } from "./sitio/ice-cream-builder";
-import { SiteMenu } from "./sitio/menu";
+import { type MenuDish, SiteMenu } from "./sitio/menu";
 import { OpenHours } from "./sitio/open-hours";
+import { SiteHeader, type SiteNavItem } from "./sitio/site-header";
+import { SiteMotion } from "./sitio/site-motion";
+import { SiteQr } from "./sitio/site-qr";
+import { SiteVideo } from "./sitio/site-video";
 import "./sitio/site.css";
 
 // Coordenadas de la ficha de Google Maps, 12 de diciembre de 2026.
@@ -78,177 +80,222 @@ function structuredData(site: Awaited<ReturnType<typeof readSite>>) {
   }).replace(/</g, "\\u003c");
 }
 
-function HeroPhotos({ items }: { items: SiteProduct[] }) {
-  if (items.length === 0) return null;
-  return (
-    <div className="hero-art" data-count={items.length}>
-      {items.map(
-        ({ id, imageUrl, name }, index) =>
-          imageUrl && (
-            <div
-              className={`hero-photo hero-photo-${index + 1} site-photo`}
-              key={id}
-            >
-              <Image
-                alt={name}
-                fill
-                preload={index === 0}
-                sizes={
-                  index === 0
-                    ? "(min-width: 800px) 440px, 76vw"
-                    : "(min-width: 800px) 200px, 39vw"
-                }
-                src={imageUrl}
-              />
-            </div>
-          ),
-      )}
-    </div>
-  );
-}
+type Site = Awaited<ReturnType<typeof readSite>>;
 
-function Promotions({
-  promos,
-}: {
-  promos: Awaited<ReturnType<typeof readSite>>["promos"];
-}) {
-  if (promos.length === 0) return null;
+function Hero({ city, canBuild }: { city: string; canBuild: boolean }) {
   return (
-    <section aria-labelledby="promociones" className="site-promos">
-      <div className="site-container promo-layout">
-        <h2 className="site-heading site-reveal" id="promociones" tabIndex={-1}>
-          Promociones
-        </h2>
-        <ul className="promo-list">
-          {promos.map(({ id, title, body }) => (
-            <li className="site-reveal" key={id}>
-              <h3>{title}</h3>
-              <p>{body}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-async function Favorites({
-  builderId,
-  cone,
-  flavors,
-}: {
-  builderId: number;
-  cone: SiteProduct;
-  flavors: SiteProduct[];
-}) {
-  if (flavors.length === 0) return null;
-  const prices = await Promise.all(
-    flavors.map(({ id }) =>
-      quoteSiteBuilder(builderId, [
-        { productId: cone.id, qty: 1 },
-        { productId: id, qty: 1 },
-      ]),
-    ),
-  );
-  return (
-    <section
-      aria-labelledby="favoritos"
-      className="site-container site-section favorite-layout"
-    >
-      <div className="site-reveal">
-        <h2 className="site-heading" id="favoritos">
-          Lo que más piden
-        </h2>
-        <p className="site-intro">Una bola de helado en barquillo.</p>
-        <a className="site-link site-text-link" href="#armar">
-          Arma tu helado <ArrowDown aria-hidden="true" size={18} />
-        </a>
-      </div>
-      <ul className="favorite-list">
-        {flavors.map(({ id, name }, index) => (
-          <li className="favorite-card site-reveal" key={id}>
-            {cone.imageUrl && (
-              <Image
-                alt=""
-                className="favorite-photo"
-                height={112}
-                src={cone.imageUrl}
-                width={112}
-              />
-            )}
-            <h3>{name}</h3>
-            <p className="site-price">
-              {prices[index] === null
-                ? "Consulta en el local"
-                : formatUsd(prices[index])}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function Contact({
-  contact,
-  photo,
-}: {
-  contact: ReturnType<typeof parseContact>;
-  photo?: string;
-}) {
-  return (
-    <footer className="site-contact">
-      <div className="site-container site-section">
-        <h2 className="site-heading site-reveal" id="contacto" tabIndex={-1}>
-          Visítanos
-        </h2>
-        <div className="visit-grid">
-          {photo && (
-            <div className="visit-photo site-reveal site-photo">
-              <Image
-                alt=""
-                fill
-                sizes="(min-width: 800px) 560px, 92vw"
-                src={photo}
-              />
-            </div>
-          )}
-          <div className="visit-place site-reveal">
-            {contact.address && (
-              <p className="visit-address">{contact.address}</p>
-            )}
-            <div className="contact-links">
-              <a className="accent-button" href={directions}>
-                <MapPin aria-hidden="true" size={18} /> Cómo llegar
-              </a>
-              <a className="site-link site-text-link" href={reviews}>
-                Ver reseñas en Google{" "}
-                <ArrowUpRight aria-hidden="true" size={18} />
-              </a>
-            </div>
-          </div>
-          <div className="visit-hours site-reveal">
-            {contact.hours && (
-              <OpenHours hours={contact.hours} now={new Date()} />
-            )}
-            {contact.phone && (
-              <a
-                className="site-link site-text-link"
-                href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
-              >
-                <Phone aria-hidden="true" size={18} /> {contact.phone}
+    <section aria-labelledby="portada" className="hero">
+      <Image
+        alt=""
+        className="hero-place"
+        fill
+        preload
+        sizes="100vw"
+        src="/sitio/local.webp"
+      />
+      <div className="hero-inner site-wrap">
+        <div className="hero-copy">
+          <h1 id="portada">
+            <span className="sr-only">El placer de saborear</span>
+            <svg aria-hidden="true" viewBox="0 0 1000 404">
+              <defs>
+                <path d="M6 160 C 230 104, 480 100, 900 172" id="ola-1" />
+                <path d="M6 366 C 270 306, 580 306, 1000 380" id="ola-2" />
+              </defs>
+              <text>
+                <textPath href="#ola-1">El placer</textPath>
+              </text>
+              <text>
+                <textPath href="#ola-2">de saborear</textPath>
+              </text>
+            </svg>
+          </h1>
+          <p>Heladería, frutería y cafetería{city && ` en ${city}`}.</p>
+          <div className="hero-actions">
+            <a className="site-button" href="#carta">
+              Ver la carta
+            </a>
+            {canBuild && (
+              <a className="text-link" href="#armar">
+                Arma tu helado
               </a>
             )}
-            {contact.note && <p className="site-note">{contact.note}</p>}
           </div>
         </div>
+        <div className="hero-star">
+          <Image
+            alt="Copa Rosinelda, con frutas y tres helados"
+            height={1304}
+            preload
+            sizes="(min-width: 900px) 46rem, 92vw"
+            src="/sitio/copa-rosinelda.webp"
+            width={1200}
+          />
+        </div>
       </div>
-      <div className="site-container site-footer">
-        <Link className="site-link" href="/ingresar">
+      <Image
+        alt=""
+        className="hero-cherry"
+        height={318}
+        sizes="80px"
+        src="/brand/fruta-cereza.webp"
+        width={138}
+      />
+    </section>
+  );
+}
+
+const stampFlavors = ["Mora", "Vainilla", "Naranjilla", "Guanábana", "Tomate"];
+
+// El premio sale del programa de puntos de la caja y de la configuración.
+function Promotions({
+  promos,
+  reward,
+  canBuild,
+}: {
+  promos: Site["promos"];
+  reward?: SiteProduct;
+  canBuild: boolean;
+}) {
+  if (promos.length === 0 && !reward) return null;
+  return (
+    <section aria-labelledby="promociones" className="promos">
+      <div className="site-wrap">
+        <h2 className="site-title" id="promociones" tabIndex={-1}>
+          <span className="mark">Promociones</span>
+        </h2>
+        {reward && (
+          <div className="stamps">
+            <p>
+              A las {REWARD_POINTS} compras, {reward.name} gratis
+            </p>
+            <div aria-hidden="true" className="stamps-row">
+              {Array.from({ length: REWARD_POINTS }, (_, index) => (
+                <ScoopPhoto
+                  // biome-ignore lint/suspicious/noArrayIndexKey: sellos fijos, sin orden que cambie
+                  key={index}
+                  name={stampFlavors[index % stampFlavors.length]}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        {promos.length > 0 && (
+          <ul className="promo-list">
+            {promos.map(({ id, title, body }) => (
+              <li key={id}>
+                <h3>
+                  <a
+                    className="text-link"
+                    href={canBuild && /arma/i.test(title) ? "#armar" : "#carta"}
+                  >
+                    {title}
+                  </a>
+                </h3>
+                <p>{body}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Contact({ contact }: { contact: ReturnType<typeof parseContact> }) {
+  return (
+    <footer className="visit">
+      <div className="site-wrap visit-grid">
+        <div>
+          <h2 className="site-title" id="contacto" tabIndex={-1}>
+            <span className="mark">Visítanos</span>
+          </h2>
+          {contact.address && <p>{contact.address}</p>}
+          <a className="site-button" href={directions}>
+            Cómo llegar
+          </a>
+        </div>
+        <div className="visit-facts">
+          {contact.hours && (
+            <OpenHours hours={contact.hours} now={new Date()} />
+          )}
+          {contact.note && <p className="visit-note">{contact.note}</p>}
+          {contact.phone && (
+            <a
+              className="text-link"
+              href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
+            >
+              {contact.phone}
+            </a>
+          )}
+          <a className="text-link" href={reviews}>
+            Reseñas en Google
+          </a>
+        </div>
+        <div className="visit-qr">
+          <SiteQr
+            href={new URL("/#carta", siteUrl).href}
+            label="Código QR que abre la carta"
+          />
+          <p>La carta en tu celular</p>
+        </div>
+      </div>
+      <div className="site-wrap site-end">
+        <Link className="text-link" href="/ingresar">
           Ingresar
         </Link>
       </div>
     </footer>
+  );
+}
+
+// Los sabores, conos y toppings van con los helados: juntos se entienden.
+const scoopTab = "Helados";
+const favoritesTab = "Favoritos";
+
+// Video del material del local que muestra cada plato.
+const videos: Readonly<Record<string, string>> = {
+  "Copa amor": "copas",
+  "Copa Frisky": "frisky",
+  "Helados de palo": "helados",
+  "Frozen de sabores": "bebidas",
+  "Latte frío": "cafeteria",
+  Waffle: "postres",
+};
+
+const toDish = (item: SiteProduct): MenuDish => ({
+  key: String(item.id),
+  name: item.name,
+  priceCents: item.priceCents,
+  imageUrl: item.imageUrl,
+  video:
+    item.imageUrl && Object.hasOwn(videos, item.name)
+      ? videos[item.name]
+      : undefined,
+});
+
+/** Lo más pedido según la entrevista: mora y guanábana en barquillo. */
+async function favoriteCones(
+  builderId: number,
+  cone: SiteProduct,
+  flavors: SiteProduct[],
+): Promise<MenuDish[]> {
+  const picks = ["Mora", "Guanábana"].flatMap(
+    (name) => flavors.find((flavor) => flavor.name === name) ?? [],
+  );
+  const cones = await Promise.all(
+    picks.map(async ({ id, name }) => ({
+      key: `cono-${id}`,
+      name: `${name} en barquillo`,
+      priceCents: await quoteSiteBuilder(builderId, [
+        { productId: cone.id, qty: 1 },
+        { productId: id, qty: 1 },
+      ]),
+      cone: { flavor: name },
+    })),
+  );
+  return cones.flatMap(({ priceCents, ...rest }) =>
+    priceCents === null ? [] : [{ ...rest, priceCents }],
   );
 }
 
@@ -259,178 +306,104 @@ export default async function Home() {
     readSiteBuilder(),
     readFlavorOfDay(),
   ]);
-  const { shop, promos, featured, menu, flavors, extras } = site;
+  const { shop, promos, menu, flavors, extras } = site;
   const contact = parseContact(shop.contactText);
-  const city = cityOf(contact.address);
-  const photos = menu
-    .flatMap(({ items }) => items)
-    .filter(({ imageUrl }) => imageUrl);
-  const heroItems = [
-    ...new Set([
-      photos.find(({ name }) => name === "Copa Rosinelda"),
-      photos.find(({ name }) => name === "Granizado natural"),
-      photos.find(({ name }) => name === "Ensalada de frutas"),
-      ...featured,
-      ...photos,
-    ]),
-  ]
-    .filter((item) => item !== undefined)
-    .slice(0, 3);
-  const categories = new Map(menu.map(({ name, items }) => [name, [...items]]));
-  for (const item of [...flavors, ...extras]) {
-    if (item.kind === "BUILDER") continue;
-    const group = categories.get(item.category);
-    if (group) group.push(item);
-    else categories.set(item.category, [item]);
-  }
+
   const containers = extras.filter(
     ({ kind }) => kind === "CONE" || kind === "CUP",
   );
+  const cones = containers.filter(({ kind }) => kind === "CONE");
   const toppings = extras.filter(({ kind }) => kind === "TOPPING");
-  const cone = containers.find(
-    ({ kind, name }) => kind === "CONE" && /barquillo/i.test(name),
+  const cone = cones.find(({ name }) => /barquillo/i.test(name));
+  const canBuild = Boolean(
+    builder && containers.length > 0 && flavors.length > 0,
   );
-  // La entrevista identifica la mora y la guanábana en barquillo.
-  const favorites = flavors.filter(({ name }) =>
-    /^(mora|guanábana)$/i.test(name),
+
+  const groups = menu.map(({ name, items }) => ({
+    name,
+    dishes: items.map(toDish),
+  }));
+  const groupOf = (name: string) => {
+    const found = groups.find((group) => group.name === name);
+    if (found) return found;
+    const added = { name, dishes: [] as MenuDish[] };
+    groups.push(added);
+    return added;
+  };
+  for (const cup of containers.filter(({ kind }) => kind === "CUP"))
+    groupOf(cup.category).dishes.push(toDish(cup));
+  if (flavors.length + cones.length + toppings.length > 0)
+    groupOf(scoopTab).dishes.push(
+      ...flavors.map((item) => ({
+        ...toDish(item),
+        name: `Bola de ${item.name.toLocaleLowerCase("es-EC")}`,
+        scoop: item.name,
+      })),
+      ...cones.map((item) => ({ ...toDish(item), cone: {} })),
+      ...toppings.map(toDish),
+    );
+  if (builder && cone) {
+    const picks = await favoriteCones(builder.id, cone, flavors);
+    if (picks.length > 0) groupOf(favoritesTab).dishes.push(...picks);
+  }
+  // Primero el plato con video: abre la vitrina de cada categoría.
+  for (const { dishes } of groups)
+    dishes.sort((a, b) => Number(Boolean(b.video)) - Number(Boolean(a.video)));
+  const order = ["Copas", favoritesTab, scoopTab];
+  const rank = (name: string) => order.indexOf(name) + 1 || order.length + 1;
+  groups.sort((a, b) => rank(a.name) - rank(b.name));
+
+  const reward = [...menu.flatMap(({ items }) => items), ...flavors].find(
+    ({ id }) => id === shop.rewardProductId,
   );
-  const canBuild = builder && containers.length > 0 && flavors.length > 0;
+  const nav: SiteNavItem[] = [{ id: "carta", label: "Carta" }];
+  if (canBuild) nav.push({ id: "armar", label: "Arma tu helado" });
+  if (promos.length > 0 || reward)
+    nav.push({ id: "promociones", label: "Promos" });
+  nav.push({ id: "contacto", label: "Visítanos" });
 
   return (
     <div className="public-site">
       <SkipLink />
+      <SiteMotion />
       <script
         // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON escapado, sin etiquetas
         dangerouslySetInnerHTML={{ __html: structuredData(site) }}
         type="application/ld+json"
       />
-      <header className="site-header">
-        <div className="site-container site-header-inner">
-          <Link
-            aria-label={`${shop.name}, inicio`}
-            className="site-logo"
-            href="/"
-          >
-            <BrandLogo className="h-[68px] w-auto" />
-          </Link>
-          <nav aria-label="Sitio público" className="site-nav">
-            <a className="site-link" href="#carta">
-              Carta
-            </a>
-            {promos.length > 0 && (
-              <a className="site-link" href="#promociones">
-                Promos
-              </a>
-            )}
-            {canBuild && (
-              <a className="site-link site-nav-builder" href="#armar">
-                Arma tu helado
-              </a>
-            )}
-            <a className="site-link" href="#contacto">
-              Visítanos
-            </a>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader items={nav} name={shop.name} />
       <main id="contenido" tabIndex={-1}>
-        <section aria-labelledby="portada" className="site-hero">
-          <div className="site-container hero-layout">
-            <div className="hero-copy">
-              <h1 className="hero-title" id="portada">
-                El placer
-                <br />
-                de saborear
-              </h1>
-              <p className="hero-intro">
-                Heladería, frutería y cafetería{city && ` en ${city}`}. Desde
-                1988.
-              </p>
-              <div className="hero-actions">
-                <a className="accent-button" href="#carta">
-                  Ver la carta <ArrowDown aria-hidden="true" size={18} />
-                </a>
-                {canBuild && (
-                  <a className="site-link site-text-link" href="#armar">
-                    Arma tu helado
-                  </a>
-                )}
-              </div>
-            </div>
-            <HeroPhotos items={heroItems} />
-          </div>
-        </section>
-        <Promotions promos={promos} />
-        {flavorOfDay && (
-          <section
-            aria-labelledby="helado-del-dia"
-            className="site-container daily-flavor site-reveal"
-          >
-            <ScoopDrop
-              cone
-              scoops={scoopsFrom([flavorOfDay], { [flavorOfDay.id]: 1 })}
-              size={96}
+        <Hero canBuild={canBuild} city={cityOf(contact.address)} />
+        <SiteMenu groups={groups.filter(({ dishes }) => dishes.length > 0)} />
+        {canBuild && builder && (
+          <section aria-labelledby="armar" className="make">
+            <IceCreamBuilder
+              basePriceCents={builder.basePriceCents}
+              containers={containers}
+              flavorOfDay={flavorOfDay?.name}
+              flavors={flavors}
+              limits={builder}
+              toppings={toppings}
             />
-            <div>
-              <h2 id="helado-del-dia">Helado del día</h2>
-              <p className="daily-flavor-name">{flavorOfDay.name}</p>
-              <p>El sabor más pedido de los últimos 7 días.</p>
-            </div>
-            {builder && (
-              <a className="accent-button" href="#armar">
-                Arma el tuyo
-              </a>
-            )}
           </section>
         )}
-        {builder && cone && (
-          <Favorites builderId={builder.id} cone={cone} flavors={favorites} />
-        )}
-        <SiteMenu
-          groups={[...categories].map(([name, items]) => ({ name, items }))}
-        />
-        {canBuild && (
-          <section aria-labelledby="armar" className="site-builder">
-            <div className="site-container site-section">
-              <div className="site-reveal">
-                <h2 className="site-heading" id="armar" tabIndex={-1}>
-                  Arma tu helado
-                </h2>
-                <p className="site-intro">
-                  Combina tus sabores y consulta el precio.
-                </p>
-              </div>
-              <IceCreamBuilder
-                basePriceCents={builder.basePriceCents}
-                containers={containers}
-                flavors={flavors}
-                limits={builder}
-                toppings={toppings}
-              />
-            </div>
-          </section>
-        )}
+        <Promotions canBuild={canBuild} promos={promos} reward={reward} />
         {shop.about && (
-          <section
-            aria-labelledby="historia"
-            className="site-container site-section story-layout"
-          >
-            <h2 className="site-heading site-reveal" id="historia">
-              Nuestra historia
-            </h2>
-            <p className="story-text site-reveal">{shop.about}</p>
+          <section aria-labelledby="historia" className="story">
+            <SiteVideo className="story-video" src="/sitio/historia.mp4" />
+            <p aria-hidden="true" className="story-year">
+              1988
+            </p>
+            <div className="site-wrap story-copy">
+              <h2 className="sr-only" id="historia">
+                Nuestra historia
+              </h2>
+              <p>{shop.about}</p>
+            </div>
           </section>
         )}
       </main>
-      <Contact
-        contact={contact}
-        photo={
-          (
-            photos.find(({ name }) => name === "Copa amor") ??
-            photos.find(({ name }) => !heroItems.some((i) => i.name === name))
-          )?.imageUrl ?? undefined
-        }
-      />
+      <Contact contact={contact} />
     </div>
   );
 }
