@@ -297,7 +297,7 @@ test("cuenta las opciones del helado armado y respeta el periodo de 7 días", as
     priceCentsSnapshot: 100,
   });
   await addInvoice({
-    issuedAt: new Date("2026-02-02T05:00:00.000Z"),
+    issuedAt: new Date("2026-02-01T16:00:00.000Z"),
     totalCents: 900,
   });
 
