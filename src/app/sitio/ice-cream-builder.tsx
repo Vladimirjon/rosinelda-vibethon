@@ -2,6 +2,7 @@
 
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ScoopDrop, scoopsFrom } from "../../components/brand/scoop-drop";
 import { formatUsd } from "../../server/money";
 import type { SiteProduct } from "../../server/site";
 import {
@@ -186,6 +187,12 @@ export function IceCreamBuilder({
       </div>
       <aside aria-labelledby="resumen-helado" className="builder-summary">
         <h3 id="resumen-helado">Tu helado</h3>
+        <ScoopDrop
+          cone={/cono/i.test(
+            containers.find(({ id }) => id === draft.containerId)?.name ?? "",
+          )}
+          scoops={scoopsFrom(flavors, draft.flavors)}
+        />
         <dl>
           <div>
             <dt>Presentación</dt>
