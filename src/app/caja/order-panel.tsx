@@ -188,6 +188,7 @@ export function OrderPanel({
                     <div className="flex items-center gap-1">
                       <Button
                         aria-label={`Quitar uno de ${lineName}`}
+                        data-tooltip-start
                         className="size-12 px-0"
                         onClick={() => onDecrement(entry.key)}
                         variant="secondary"
@@ -199,6 +200,7 @@ export function OrderPanel({
                       </span>
                       <Button
                         aria-label={`Agregar uno de ${lineName}`}
+                        data-tooltip-start
                         className="size-12 px-0"
                         onClick={() => onIncrement(entry.key)}
                         variant="secondary"

@@ -449,6 +449,8 @@ export function PaymentDialog({
 
           <div className="grid gap-2">
             <Button
+              // El botón de cobrar desaparece y el foco no puede quedar suelto.
+              autoFocus
               className="w-full text-[18px]"
               onClick={handleFinishNewSale}
               variant="accent"
@@ -661,7 +663,16 @@ export function PaymentDialog({
                   </p>
                 </div>
               </div>
-              <div>
+              <div className="grid gap-2">
+                {/* Otra pestaña: aquí el intento de cobro no se puede perder. */}
+                <a
+                  className={buttonClassName("secondary", "w-full")}
+                  href="/facturas?periodo=hoy"
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  Ver las facturas de hoy (otra pestaña)
+                </a>
                 <Button
                   className="w-full"
                   disabled={submitting}

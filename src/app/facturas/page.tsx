@@ -137,7 +137,7 @@ export default async function InvoicesPage({
             {count} {count === 1 ? "factura" : "facturas"}
           </h2>
           <p className="text-base tabular-nums">
-            Total del resultado <strong>{formatUsd(totalCents)}</strong>
+            Total sin anuladas <strong>{formatUsd(totalCents)}</strong>
           </p>
         </div>
 

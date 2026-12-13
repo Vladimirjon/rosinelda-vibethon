@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { startTransition } from "react";
 import { BrandLogo } from "../components/brand/logo";
 import { Button, buttonClassName } from "../components/ui/button";
@@ -13,6 +13,7 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   const router = useRouter();
+  const staff = /^\/(caja|facturas|cocina|admin)/.test(usePathname());
 
   // reset solo vuelve a pintar: refresh pide otra vez los datos al servidor.
   function retry() {
@@ -36,7 +37,10 @@ export default function ErrorPage({
           <Button onClick={retry} variant="accent">
             Reintentar
           </Button>
-          <Link className={buttonClassName("secondary")} href="/caja">
+          <Link
+            className={buttonClassName("secondary")}
+            href={staff ? "/caja" : "/"}
+          >
             Ir al inicio
           </Link>
         </div>

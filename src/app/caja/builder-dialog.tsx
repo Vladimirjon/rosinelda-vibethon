@@ -43,6 +43,7 @@ export function BuilderDialog({
   const [quotedTotalCents, setQuotedTotalCents] = useState<number | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const open = product !== null;
   useEffect(() => {
@@ -56,6 +57,7 @@ export function BuilderDialog({
   const toppingsCount = countMapUnits(draft.toppings);
   const ready = isBuilderDraftReady(draft, settings);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt vuelve a pedir el total
   useEffect(() => {
     if (!product || !ready) {
       requestSeqRef.current += 1;
@@ -95,7 +97,7 @@ export function BuilderDialog({
     return () => {
       requestSeqRef.current += 1;
     };
-  }, [product, draft, ready]);
+  }, [product, draft, ready, attempt]);
 
   function handleClose() {
     dialogRef.current?.close();
@@ -386,6 +388,12 @@ export function BuilderDialog({
                   size={18}
                 />
                 <span>{quoteError}</span>
+                <Button
+                  onClick={() => setAttempt((n) => n + 1)}
+                  variant="ghost"
+                >
+                  Reintentar
+                </Button>
               </p>
             )}
           </div>

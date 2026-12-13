@@ -118,8 +118,11 @@ export async function listInvoices(
     db
       .select({
         count: count(),
+        // Las anuladas se listan, pero no son dinero del resultado.
         totalCents:
-          sql<number>`coalesce(sum(${invoices.totalCents}), 0)`.mapWith(Number),
+          sql<number>`coalesce(sum(case when ${invoices.voidAt} is null then ${invoices.totalCents} else 0 end), 0)`.mapWith(
+            Number,
+          ),
       })
       .from(invoices)
       .innerJoin(payments, payment)

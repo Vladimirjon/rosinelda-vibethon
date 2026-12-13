@@ -424,6 +424,10 @@ select {
   pointer-events: none;
 }
 
+[data-tooltip-start]::after {
+  inset-inline: 0 auto;
+}
+
 [data-tooltip]:focus-visible::after {
   content: attr(data-tooltip);
 }
