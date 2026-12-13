@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useId } from "react";
+import { ScoopDrop } from "../../components/brand/scoop-drop";
 import { Button } from "../../components/ui/button";
 import { Select } from "../../components/ui/field";
 import { formatUsd } from "../../server/money";
@@ -73,6 +74,15 @@ export function OrderPanel({
   return (
     <div className="flex h-full min-h-0 flex-col bg-blanco">
       <div className="flex items-center justify-between gap-2 border-b border-beige px-4 py-3">
+        {/* Cada producto agregado deja caer una bola a la copa. */}
+        <ScoopDrop
+          scoops={
+            unitCount
+              ? [{ id: String(unitCount), color: "var(--color-rojo)" }]
+              : []
+          }
+          size={36}
+        />
         <div className="min-w-0 flex-1">
           <h2 className="font-serif text-2xl leading-tight text-marron">
             Pedido actual

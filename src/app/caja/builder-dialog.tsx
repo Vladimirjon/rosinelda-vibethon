@@ -2,6 +2,7 @@
 
 import { AlertCircle, Check, Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ScoopDrop, scoopsFrom } from "../../components/brand/scoop-drop";
 import { Button } from "../../components/ui/button";
 import { formatUsd } from "../../server/money";
 import { quoteCartAction } from "./actions";
@@ -401,8 +402,16 @@ export function BuilderDialog({
           <div className="grid gap-3 border-t border-beige bg-blanco px-5 py-4">
             <div
               aria-live="polite"
-              className="flex items-baseline justify-between gap-3"
+              className="flex items-end justify-between gap-3"
             >
+              <ScoopDrop
+                cone={/cono/i.test(
+                  containers.find(({ id }) => id === draft.containerId)?.name ??
+                    "",
+                )}
+                scoops={scoopsFrom(flavors, draft.flavors)}
+                size={56}
+              />
               <span className="text-[16px] font-semibold text-marron">
                 Total del helado
               </span>
