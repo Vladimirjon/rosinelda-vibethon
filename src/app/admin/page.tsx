@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { StaffPage } from "../../components/staff/staff-page";
 import { requireAdmin } from "../../server/auth";
-import { formatQtyUnit } from "../../server/inventory/meta";
+import { formatRestockLabel } from "../../server/inventory/meta";
 import { formatUsd } from "../../server/money";
 import { type PanelRange, readPanelData } from "../../server/panel";
+import { SalesBars } from "./sales-bars";
 
 const ranges = [
   { value: "hoy", label: "Hoy" },
@@ -99,6 +100,27 @@ export default async function AdminPage({
           )}
         </section>
 
+        <div className="grid gap-6 md:grid-cols-2">
+          <SalesBars
+            rows={data.hours
+              .filter(({ count }) => count > 0)
+              .map(({ hour, count }) => ({
+                id: hour,
+                label: `${String(hour).padStart(2, "0")}:00`,
+                value: count,
+              }))}
+            title="Ventas por hora"
+          />
+          <SalesBars
+            rows={data.flavors.map(({ id, name, units }) => ({
+              id,
+              label: name,
+              value: units,
+            }))}
+            title="Unidades por sabor"
+          />
+        </div>
+
         <section aria-labelledby="productos-titulo" className="grid gap-2">
           <h2
             className="font-serif text-2xl leading-tight text-marron"
@@ -158,8 +180,7 @@ export default async function AdminPage({
                 >
                   <span className="min-w-0 wrap-anywhere">{name}</span>
                   <span className="text-right text-marron-claro tabular-nums">
-                    {formatQtyUnit(stockQty, unit)} de{" "}
-                    {formatQtyUnit(minQty, unit)}
+                    {formatRestockLabel(stockQty, minQty, unit)}
                   </span>
                 </li>
               ))}

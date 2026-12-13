@@ -4,8 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { BrandLogo } from "../components/brand/logo";
+import { ScoopDrop, scoopsFrom } from "../components/brand/scoop-drop";
 import { SkipLink } from "../components/skip-link";
 import { formatUsd } from "../server/money";
+import { readFlavorOfDay } from "../server/panel";
 import { readSite, type SiteProduct } from "../server/site";
 import { quoteSiteBuilder, readSiteBuilder } from "../server/site/builder";
 import { parseContact, parseHours } from "../server/site/contact";
@@ -252,7 +254,11 @@ function Contact({
 
 export default async function Home() {
   await connection();
-  const [site, builder] = await Promise.all([readSite(), readSiteBuilder()]);
+  const [site, builder, flavorOfDay] = await Promise.all([
+    readSite(),
+    readSiteBuilder(),
+    readFlavorOfDay(),
+  ]);
   const { shop, promos, featured, menu, flavors, extras } = site;
   const contact = parseContact(shop.contactText);
   const city = cityOf(contact.address);
@@ -355,6 +361,28 @@ export default async function Home() {
           </div>
         </section>
         <Promotions promos={promos} />
+        {flavorOfDay && (
+          <section
+            aria-labelledby="helado-del-dia"
+            className="site-container daily-flavor site-reveal"
+          >
+            <ScoopDrop
+              cone
+              scoops={scoopsFrom([flavorOfDay], { [flavorOfDay.id]: 1 })}
+              size={96}
+            />
+            <div>
+              <h2 id="helado-del-dia">Helado del día</h2>
+              <p className="daily-flavor-name">{flavorOfDay.name}</p>
+              <p>El sabor más pedido de los últimos 7 días.</p>
+            </div>
+            {builder && (
+              <a className="accent-button" href="#armar">
+                Arma el tuyo
+              </a>
+            )}
+          </section>
+        )}
         {builder && cone && (
           <Favorites builderId={builder.id} cone={cone} flavors={favorites} />
         )}

@@ -1,13 +1,14 @@
-import { and, eq, gte, isNull, lt, lte } from "drizzle-orm";
+import { and, eq, gte, isNull, lt, lte, type SQL, sql, sum } from "drizzle-orm";
 import { type createDatabase, getDatabase } from "../db/client";
 import {
   invoices,
   orderItemOptions,
   orderItems,
   payments,
+  products,
   supplies,
 } from "../db/schema";
-import { shiftShopDay, shopDayStart } from "../invoices/format";
+import { shiftShopDay, shopDayStart, shopHour } from "../invoices/format";
 
 export type PanelRange = "hoy" | "7d" | "30d";
 type PanelDatabase = Awaited<ReturnType<typeof createDatabase>>;
@@ -40,6 +41,73 @@ function addSafe(total: number, amount: number) {
   return result;
 }
 
+function flavorQueries(
+  db: PanelDatabase,
+  current: SQL | undefined,
+  activeOnly = false,
+) {
+  const filter = and(
+    current,
+    eq(products.kind, "FLAVOR"),
+    activeOnly ? eq(products.active, true) : undefined,
+  );
+  const fields = { id: products.id, name: products.name };
+  return [
+    db
+      .select({ ...fields, units: sum(orderItems.qty).mapWith(Number) })
+      .from(orderItems)
+      .innerJoin(products, eq(products.id, orderItems.productId))
+      .innerJoin(invoices, eq(invoices.orderId, orderItems.orderId))
+      .where(filter)
+      .groupBy(products.id, products.name),
+    db
+      .select({
+        ...fields,
+        units: sum(
+          sql`${orderItems.qty} * ${orderItemOptions.qtyPerUnit}`,
+        ).mapWith(Number),
+      })
+      .from(orderItemOptions)
+      .innerJoin(products, eq(products.id, orderItemOptions.productId))
+      .innerJoin(orderItems, eq(orderItems.id, orderItemOptions.orderItemId))
+      .innerJoin(invoices, eq(invoices.orderId, orderItems.orderId))
+      .where(filter)
+      .groupBy(products.id, products.name),
+  ] as const;
+}
+
+function rankFlavors(rows: { id: number; name: string; units: number }[]) {
+  const totals = new Map<number, (typeof rows)[number]>();
+  for (const row of rows) {
+    totals.set(row.id, {
+      ...row,
+      units: addSafe(totals.get(row.id)?.units ?? 0, row.units),
+    });
+  }
+  return [...totals.values()].sort(
+    (a, b) =>
+      b.units - a.units || a.name.localeCompare(b.name, "es-EC") || a.id - b.id,
+  );
+}
+
+export async function readFlavorOfDay(
+  now = new Date(),
+  database?: PanelDatabase,
+) {
+  const db = database ?? (await getDatabase());
+  const queries = flavorQueries(
+    db,
+    and(
+      isNull(invoices.voidAt),
+      gte(invoices.issuedAt, shiftShopDay(now, -7)),
+      lte(invoices.issuedAt, now),
+    ),
+    true,
+  );
+  const [direct, options] = await db.batch([...queries]);
+  return rankFlavors([...direct, ...options])[0];
+}
+
 export async function readPanelData(
   range: PanelRange = "hoy",
   now = new Date(),
@@ -55,61 +123,69 @@ export async function readPanelData(
     lt(invoices.issuedAt, end),
   );
   // batch es una sola transacción: una anulación a mitad no descuadra las cifras.
-  const [selected, items, options, lowSupplies] = await db.batch([
-    db
-      .select({ totalCents: invoices.totalCents, method: payments.method })
-      .from(invoices)
-      .innerJoin(
-        payments,
-        and(
-          eq(payments.id, invoices.paymentId),
-          eq(payments.orderId, invoices.orderId),
-        ),
-      )
-      .where(current),
-    db
-      .select({
-        itemId: orderItems.id,
-        id: orderItems.productId,
-        name: orderItems.nameSnapshot,
-        qty: orderItems.qty,
-        priceCents: orderItems.priceCentsSnapshot,
-        discountCents: orderItems.discountCents,
-      })
-      .from(orderItems)
-      .innerJoin(invoices, eq(invoices.orderId, orderItems.orderId))
-      .where(current),
-    db
-      .select({
-        itemId: orderItemOptions.orderItemId,
-        id: orderItemOptions.productId,
-        name: orderItemOptions.nameSnapshot,
-        qtyPerUnit: orderItemOptions.qtyPerUnit,
-        itemQty: orderItems.qty,
-        priceCents: orderItemOptions.priceCentsSnapshot,
-      })
-      .from(orderItemOptions)
-      .innerJoin(orderItems, eq(orderItems.id, orderItemOptions.orderItemId))
-      .innerJoin(invoices, eq(invoices.orderId, orderItems.orderId))
-      .where(current),
-    db
-      .select({
-        id: supplies.id,
-        name: supplies.name,
-        unit: supplies.unit,
-        stockQty: supplies.stockQty,
-        minQty: supplies.minQty,
-      })
-      .from(supplies)
-      .where(lte(supplies.stockQty, supplies.minQty))
-      .orderBy(supplies.name),
-  ]);
+  const [selected, items, options, lowSupplies, directFlavors, optionFlavors] =
+    await db.batch([
+      db
+        .select({
+          totalCents: invoices.totalCents,
+          method: payments.method,
+          issuedAt: invoices.issuedAt,
+        })
+        .from(invoices)
+        .innerJoin(
+          payments,
+          and(
+            eq(payments.id, invoices.paymentId),
+            eq(payments.orderId, invoices.orderId),
+          ),
+        )
+        .where(current),
+      db
+        .select({
+          itemId: orderItems.id,
+          id: orderItems.productId,
+          name: orderItems.nameSnapshot,
+          qty: orderItems.qty,
+          priceCents: orderItems.priceCentsSnapshot,
+          discountCents: orderItems.discountCents,
+        })
+        .from(orderItems)
+        .innerJoin(invoices, eq(invoices.orderId, orderItems.orderId))
+        .where(current),
+      db
+        .select({
+          itemId: orderItemOptions.orderItemId,
+          id: orderItemOptions.productId,
+          name: orderItemOptions.nameSnapshot,
+          qtyPerUnit: orderItemOptions.qtyPerUnit,
+          itemQty: orderItems.qty,
+          priceCents: orderItemOptions.priceCentsSnapshot,
+        })
+        .from(orderItemOptions)
+        .innerJoin(orderItems, eq(orderItems.id, orderItemOptions.orderItemId))
+        .innerJoin(invoices, eq(invoices.orderId, orderItems.orderId))
+        .where(current),
+      db
+        .select({
+          id: supplies.id,
+          name: supplies.name,
+          unit: supplies.unit,
+          stockQty: supplies.stockQty,
+          minQty: supplies.minQty,
+        })
+        .from(supplies)
+        .where(lte(supplies.stockQty, supplies.minQty))
+        .orderBy(supplies.name),
+      ...flavorQueries(db, current),
+    ]);
 
+  const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, count: 0 }));
   let totalCents = 0;
   const paymentAmounts = new Map(
     paymentMethods.map(({ method }) => [method, 0]),
   );
   for (const invoice of selected) {
+    hours[shopHour(invoice.issuedAt)].count++;
     totalCents = addSafe(totalCents, invoice.totalCents);
     if (invoice.method === "REWARD") continue;
     const amount = paymentAmounts.get(invoice.method);
@@ -190,6 +266,8 @@ export async function readPanelData(
           a.name.localeCompare(b.name),
       )
       .slice(0, 8),
+    hours,
+    flavors: rankFlavors([...directFlavors, ...optionFlavors]),
     lowSupplies,
   };
 }
