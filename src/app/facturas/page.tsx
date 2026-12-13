@@ -1,84 +1,150 @@
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { StaffPage } from "../../components/staff/staff-page";
-import { Button } from "../../components/ui/button";
+import { Button, buttonClassName } from "../../components/ui/button";
 import { controlClassName } from "../../components/ui/field";
 import { requireUser } from "../../server/auth";
 import {
   INVOICE_LIST_LIMIT,
-  type InvoiceFilter,
+  invoiceFilters,
   listInvoices,
+  paymentLabels,
 } from "../../server/invoices";
 import { formatFolio, formatIssuedAt } from "../../server/invoices/format";
 import { formatUsd } from "../../server/money";
 
-const filters = [
-  { value: "todas", label: "Todas" },
-  { value: "vigentes", label: "Vigentes" },
-  { value: "anuladas", label: "Anuladas" },
+const periods = [
+  { value: "hoy", label: "Hoy" },
+  { value: "ayer", label: "Ayer" },
+  { value: "7d", label: "Últimos 7 días" },
+  { value: "", label: "Todas" },
 ] as const;
 
 export default async function InvoicesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; estado?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireUser();
-  const params = await searchParams;
-  const query = typeof params.q === "string" ? params.q.trim() : "";
-  const filter: InvoiceFilter =
-    params.estado === "vigentes" || params.estado === "anuladas"
-      ? params.estado
-      : "todas";
-  const rows = await listInvoices(query, filter);
+  const filters = invoiceFilters(await searchParams);
+  const { q, estado, medio, periodo, desde, hasta, start, end } = filters;
+  const { rows, count, totalCents } = await listInvoices(filters);
+  const filtered = Boolean(q || estado !== "todas" || medio || start || end);
 
   return (
     <StaffPage path="/facturas" user={user}>
-      <div className="grid max-w-5xl gap-5 px-5 py-6 md:px-8 md:py-8 lg:px-12">
-        <search>
-          <form action="/facturas" className="flex flex-wrap gap-3">
-            {filter !== "todas" && (
-              <input name="estado" type="hidden" value={filter} />
-            )}
-            <input
-              aria-label="Buscar por número de factura o cliente"
-              className={controlClassName(false, "min-w-0 flex-1 basis-40")}
-              defaultValue={query}
-              key={query}
-              name="q"
-              placeholder="Número o cliente"
-              type="search"
-            />
-            <Button type="submit">
-              <Search aria-hidden="true" size={20} />
-              Buscar
-            </Button>
+      <div className="staff-content grid gap-5">
+        <search className="grid gap-3">
+          <nav aria-label="Periodo de facturas" className="staff-segments">
+            {periods.map(({ value, label }) => (
+              <Link
+                aria-current={
+                  periodo === value || (!value && !start && !end)
+                    ? "page"
+                    : undefined
+                }
+                className="category-tab"
+                href={{
+                  pathname: "/facturas",
+                  query: { q, estado, medio, periodo: value || undefined },
+                }}
+                key={label}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <form
+            action="/facturas"
+            className="invoice-filters"
+            key={JSON.stringify([q, estado, medio, periodo, desde, hasta])}
+          >
+            <label className="grid min-w-0 gap-1">
+              Número o cliente
+              <input
+                className={controlClassName(false)}
+                defaultValue={q}
+                maxLength={64}
+                name="q"
+                type="search"
+              />
+            </label>
+            <label className="grid min-w-0 gap-1">
+              Desde
+              <input
+                className={controlClassName(false, "px-2")}
+                defaultValue={desde}
+                name="desde"
+                type="date"
+              />
+            </label>
+            <label className="grid min-w-0 gap-1">
+              Hasta
+              <input
+                className={controlClassName(false, "px-2")}
+                defaultValue={hasta}
+                name="hasta"
+                type="date"
+              />
+            </label>
+            <label className="grid min-w-0 gap-1">
+              Estado
+              <select
+                name="estado"
+                className={controlClassName(false)}
+                defaultValue={estado}
+              >
+                <option value="todas">Todos</option>
+                <option value="vigentes">Vigente</option>
+                <option value="anuladas">Anulada</option>
+              </select>
+            </label>
+            <label className="grid min-w-0 gap-1">
+              Medio de pago
+              <select
+                name="medio"
+                className={controlClassName(false)}
+                defaultValue={medio ?? ""}
+              >
+                <option value="">Todos</option>
+                {Object.entries(paymentLabels).map(([method, label]) => (
+                  <option key={method} value={method}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              {periodo && (
+                <input name="periodo" type="hidden" value={periodo} />
+              )}
+              <Button type="submit" variant="accent">
+                <Search aria-hidden="true" size={18} />
+                Aplicar filtros
+              </Button>
+              {filtered && (
+                <Link className={buttonClassName("ghost")} href="/facturas">
+                  <X aria-hidden="true" size={18} />
+                  Quitar filtros
+                </Link>
+              )}
+            </div>
           </form>
         </search>
 
-        <nav aria-label="Estado de las facturas" className="flex gap-2">
-          {filters.map(({ value, label }) => (
-            <Link
-              aria-current={filter === value ? "page" : undefined}
-              className="inline-flex min-h-12 min-w-12 items-center justify-center px-3 text-[17px] underline-offset-8 hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline"
-              href={{
-                pathname: "/facturas",
-                query: {
-                  ...(value === "todas" ? {} : { estado: value }),
-                  ...(query ? { q: query } : {}),
-                },
-              }}
-              key={value}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="font-serif text-xl">
+            {count} {count === 1 ? "factura" : "facturas"}
+          </h2>
+          <p className="text-base tabular-nums">
+            Total del resultado <strong>{formatUsd(totalCents)}</strong>
+          </p>
+        </div>
 
         {rows.length === 0 ? (
           <p className="border-t border-beige py-8 text-[17px]">
-            {query || filter !== "todas"
-              ? "Ninguna factura coincide con la búsqueda."
+            {filtered
+              ? "No hay coincidencias. Cambia las fechas o elige Quitar filtros."
               : "Todavía no hay facturas. Se crean al cobrar en la caja."}
           </p>
         ) : (
@@ -94,6 +160,9 @@ export default async function InvoicesPage({
                   </span>
                   <span className="min-w-0 text-[17px] wrap-anywhere max-md:col-start-1 max-md:row-start-2">
                     {row.buyerName}
+                    <span className="block text-sm text-marron-claro">
+                      {paymentLabels[row.method]}
+                    </span>
                   </span>
                   <span className="text-[15px] text-marron-claro tabular-nums max-md:col-start-1 max-md:row-start-3">
                     {formatIssuedAt(row.issuedAt)}
@@ -113,7 +182,7 @@ export default async function InvoicesPage({
             ))}
           </ol>
         )}
-        {rows.length === INVOICE_LIST_LIMIT && (
+        {count > INVOICE_LIST_LIMIT && (
           <p className="text-[15px] text-marron-claro">
             Se muestran las {INVOICE_LIST_LIMIT} más recientes. Busca por número
             para ver una anterior.

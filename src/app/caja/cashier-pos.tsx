@@ -2,7 +2,6 @@
 
 import { Search, ShoppingBasket, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { categoryColor } from "../../components/brand/category-color";
 import { OfflineNotice } from "../../components/offline-notice";
 import type { StaffRole } from "../../components/staff/nav";
 import { StaffPage } from "../../components/staff/staff-page";
@@ -13,10 +12,12 @@ import { type QuoteData, quoteCartAction } from "./actions";
 import { BuilderDialog } from "./builder-dialog";
 import {
   addCartItem,
+  type BuilderDraft,
   type CartOption,
   type CartState,
   countCartUnits,
   createEmptyCart,
+  emptyBuilderDraft,
   normalizeSearchText,
   removeCartItem,
   setCartItemQty,
@@ -30,6 +31,8 @@ import type { PosProduct, PosSettings } from "./types";
 export function CashierPos({
   customers,
   role,
+  greeting,
+  today,
   sellableProducts,
   containers,
   flavors,
@@ -43,15 +46,34 @@ export function CashierPos({
   flavors: readonly PosProduct[];
   toppings: readonly PosProduct[];
   settings: PosSettings;
+  greeting: string;
+  today: { count: number; totalCents: number };
 }) {
   const [cart, setCart] = useState<CartState>(() => createEmptyCart());
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
     null,
   );
   const [query, setQuery] = useState("");
-  const [hiddenBefore, setHiddenBefore] = useState(false);
-  const [hiddenAfter, setHiddenAfter] = useState(false);
-  const [builderProduct, setBuilderProduct] = useState<PosProduct | null>(null);
+  const [builder, setBuilder] = useState<{
+    product: PosProduct;
+    draft: BuilderDraft;
+  } | null>(null);
+  const cone = containers.find(
+    ({ kind, name }) => kind === "CONE" && /barquillo/i.test(name),
+  );
+  const builderProduct = sellableProducts.find(
+    ({ kind, name }) =>
+      kind === "BUILDER" && name.toLowerCase() === "arma tu helado",
+  );
+  const favorites = ["Mora", "Guanábana"].flatMap((name) => {
+    const flavor = flavors.find(
+      (item) =>
+        item.name.localeCompare(name, "es", { sensitivity: "base" }) === 0,
+    );
+    return flavor && cone && builderProduct
+      ? [{ name, flavor, cone, product: builderProduct }]
+      : [];
+  });
   const [mobileOrderOpen, setMobileOrderOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
 
@@ -66,7 +88,6 @@ export function CashierPos({
 
   const quoteSeqRef = useRef(0);
   const mobileOrderDialogRef = useRef<HTMLDialogElement>(null);
-  const categoryNavRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const el = mobileOrderDialogRef.current;
@@ -87,37 +108,6 @@ export function CashierPos({
     }
     return [...seen.entries()].map(([id, name]) => ({ id, name }));
   }, [sellableProducts]);
-
-  const hasQuery = Boolean(query.trim());
-
-  useEffect(() => {
-    const nav = categoryNavRef.current;
-    if (!nav) return;
-
-    const updateFade = () => {
-      setHiddenBefore(nav.scrollLeft > 1);
-      setHiddenAfter(nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 1);
-    };
-
-    const observer = new ResizeObserver(() => {
-      const index = categories.findIndex(({ id }) => id === selectedCategoryId);
-      const active = !hasQuery && nav.children[index + 1];
-      if (active) {
-        const viewport = nav.getBoundingClientRect();
-        const tab = active.getBoundingClientRect();
-        const right = tab.right - viewport.right + 20;
-        const left = tab.left - viewport.left - 20;
-        nav.scrollLeft += left < 0 ? left : Math.max(0, right);
-      }
-      updateFade();
-    });
-    observer.observe(nav);
-    nav.addEventListener("scroll", updateFade);
-    return () => {
-      observer.disconnect();
-      nav.removeEventListener("scroll", updateFade);
-    };
-  }, [categories, hasQuery, selectedCategoryId]);
 
   const productById = useMemo(() => {
     const map = new Map<number, PosProduct>();
@@ -235,7 +225,10 @@ export function CashierPos({
   function handleSelectProduct(product: PosProduct) {
     setHasInteracted(true);
     if (product.kind === "BUILDER") {
-      setBuilderProduct(product);
+      setBuilder({
+        product,
+        draft: emptyBuilderDraft(containers[0]?.id ?? null),
+      });
       return;
     }
     setCart((prev) => addCartItem(prev, { productId: product.id, qty: 1 }));
@@ -244,7 +237,7 @@ export function CashierPos({
   function handleConfirmBuilder(productId: number, options: CartOption[]) {
     setHasInteracted(true);
     setCart((prev) => addCartItem(prev, { productId, qty: 1, options }));
-    setBuilderProduct(null);
+    setBuilder(null);
   }
 
   function handleIncrement(key: string) {
@@ -326,6 +319,7 @@ export function CashierPos({
       {query && (
         <button
           aria-label="Limpiar búsqueda"
+          data-tooltip="Limpiar búsqueda"
           className="absolute top-0 right-0 inline-flex size-12 cursor-pointer items-center justify-center rounded-lg text-marron hover:bg-beige"
           onClick={() => setQuery("")}
           type="button"
@@ -346,51 +340,76 @@ export function CashierPos({
         aria-label="Catálogo de caja"
         className="min-w-0 px-4 pt-4 pb-24 md:px-6 lg:pb-8"
       >
-        <div className="grid gap-3">
+        <div className="grid gap-4">
+          {cart.entries.length === 0 && (
+            <div className="border-b border-beige pb-4">
+              <h2 className="font-serif text-2xl leading-tight">{greeting}</h2>
+              <p className="mt-1 text-base tabular-nums">
+                Hoy llevas <strong>{today.count}</strong>{" "}
+                {today.count === 1 ? "venta vigente" : "ventas vigentes"} por{" "}
+                <strong>{formatUsd(today.totalCents)}</strong>.
+              </p>
+            </div>
+          )}
+          {favorites.length > 0 && (
+            <section aria-labelledby="favorites-heading" className="grid gap-2">
+              <h2 className="font-serif text-xl" id="favorites-heading">
+                Lo más pedido
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {favorites.map(({ name, flavor, cone, product }) => (
+                  <Button
+                    key={name}
+                    onClick={() =>
+                      setBuilder({
+                        product,
+                        draft: {
+                          ...emptyBuilderDraft(cone.id),
+                          flavors: { [flavor.id]: 1 },
+                        },
+                      })
+                    }
+                    variant="secondary"
+                  >
+                    Cono de {name.toLowerCase()}
+                  </Button>
+                ))}
+              </div>
+            </section>
+          )}
           <div className="lg:hidden">{search}</div>
 
-          <div
-            className="category-strip relative min-w-0"
-            data-after={hiddenAfter}
-            data-before={hiddenBefore}
-          >
-            <nav
-              aria-label="Categorías"
-              className="flex gap-2 overflow-x-auto whitespace-nowrap"
-              ref={categoryNavRef}
+          <nav aria-label="Categorías" className="staff-segments">
+            <button
+              aria-pressed={selectedCategoryId === null && !query.trim()}
+              className="category-tab"
+              onClick={() => {
+                setSelectedCategoryId(null);
+                setQuery("");
+              }}
+              type="button"
             >
-              <button
-                aria-pressed={selectedCategoryId === null && !query.trim()}
-                className="category-tab"
-                onClick={() => {
-                  setSelectedCategoryId(null);
-                  setQuery("");
-                }}
-                type="button"
-              >
-                Todas
-              </button>
-              {categories.map((category) => {
-                const active =
-                  selectedCategoryId === category.id && !query.trim();
-                return (
-                  <button
-                    aria-pressed={active}
-                    className="category-tab"
-                    data-family={categoryColor(category.name)}
-                    key={category.id}
-                    onClick={() => {
-                      setSelectedCategoryId(category.id);
-                      setQuery("");
-                    }}
-                    type="button"
-                  >
-                    {category.name}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
+              Todas
+            </button>
+            {categories.map((category) => {
+              const active =
+                selectedCategoryId === category.id && !query.trim();
+              return (
+                <button
+                  aria-pressed={active}
+                  className="category-tab"
+                  key={category.id}
+                  onClick={() => {
+                    setSelectedCategoryId(category.id);
+                    setQuery("");
+                  }}
+                  type="button"
+                >
+                  {category.name}
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
         {visibleProducts.length === 0 ? (
@@ -427,6 +446,7 @@ export function CashierPos({
         <OrderPanel
           entries={cart.entries}
           onCharge={handleOpenPayment}
+          paymentOpen={paymentOpen}
           discount={discount}
           onClear={handleClearCart}
           onDecrement={handleDecrement}
@@ -442,20 +462,14 @@ export function CashierPos({
         />
       </aside>
 
-      {!mobileOrderOpen && !paymentOpen && (
+      {cart.entries.length > 0 && !mobileOrderOpen && !paymentOpen && (
         <div className="fixed right-0 bottom-[calc(64px+env(safe-area-inset-bottom))] left-0 z-10 flex items-center justify-between gap-2 border-t border-beige bg-blanco px-3 py-2 md:bottom-0 md:left-(--staff-sidebar-width) md:px-6 lg:hidden">
           <div className="hidden min-w-0 sm:block">
-            <p className="text-[13px] text-marron-claro tabular-nums">
-              {unitCount === 0
-                ? "Pedido vacío"
-                : `${unitCount} ${unitCount === 1 ? "producto" : "productos"}`}
+            <p className="text-sm text-marron-claro tabular-nums">
+              {unitCount} {unitCount === 1 ? "producto" : "productos"}
             </p>
             <p className="font-serif text-[22px] leading-tight text-marron tabular-nums">
-              {cart.entries.length === 0
-                ? formatUsd(0)
-                : quote && quoteReady
-                  ? formatUsd(quote.totalCents)
-                  : "..."}
+              {quote && quoteReady ? formatUsd(quote.totalCents) : "..."}
             </p>
           </div>
 
@@ -465,7 +479,7 @@ export function CashierPos({
             variant="secondary"
           >
             <ShoppingBasket aria-hidden="true" size={18} />
-            <span>Ver pedido{unitCount > 0 ? ` (${unitCount})` : ""}</span>
+            <span>Ver pedido ({unitCount})</span>
           </Button>
 
           <Button
@@ -474,11 +488,18 @@ export function CashierPos({
             onClick={handleOpenPayment}
             variant="primary"
           >
-            {quoteLoading && cart.entries.length > 0
-              ? "Calculando..."
-              : cart.entries.length > 0 && quote && quoteReady
-                ? `Cobrar ${formatUsd(quote.totalCents)}`
-                : "Cobrar $0.00"}
+            {quoteLoading ? (
+              "Calculando..."
+            ) : quote && quoteReady ? (
+              <>
+                Cobrar{" "}
+                <span className="order-amount" key={quote.totalCents}>
+                  {formatUsd(quote.totalCents)}
+                </span>
+              </>
+            ) : (
+              "Cobrar"
+            )}
           </Button>
         </div>
       )}
@@ -517,9 +538,11 @@ export function CashierPos({
       <BuilderDialog
         containers={containers}
         flavors={flavors}
-        onClose={() => setBuilderProduct(null)}
+        initialDraft={builder?.draft}
+        key={builder?.product.id ?? "closed"}
+        onClose={() => setBuilder(null)}
         onConfirm={handleConfirmBuilder}
-        product={builderProduct}
+        product={builder?.product ?? null}
         settings={settings}
         toppings={toppings}
       />

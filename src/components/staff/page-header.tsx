@@ -29,7 +29,7 @@ export function PageHeader({
       {role && (
         <>
           <button
-            className="staff-user"
+            className="staff-user staff-press"
             popoverTarget="staff-account"
             type="button"
           >
@@ -41,7 +41,7 @@ export function PageHeader({
             </span>
             <span className="grid text-left leading-tight">
               <span className="font-semibold">{name}</span>
-              <span className="hidden text-[13px] text-marron-claro min-[400px]:block">
+              <span className="hidden text-sm text-marron-claro min-[400px]:block">
                 {area}
               </span>
             </span>

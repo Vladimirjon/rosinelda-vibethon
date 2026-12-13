@@ -6,6 +6,7 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { createDatabase } from "../db/client";
 import * as schema from "../db/schema";
+import { invoiceFilters, listInvoices, readCashierToday } from "../invoices";
 import { readPanelData } from ".";
 
 const {
@@ -29,17 +30,21 @@ async function addInvoice({
   method = "CASH",
   totalCents,
   voidAt,
+  buyerName = "Consumidor final",
+  cashierId = 1,
 }: {
   issuedAt: Date;
   method?: "CASH" | "CARD" | "TRANSFER";
   totalCents: number;
   voidAt?: Date;
+  buyerName?: string;
+  cashierId?: number;
 }) {
   const orderId = randomUUID();
   const paymentId = randomUUID();
   await db.insert(orders).values({
     id: orderId,
-    cashierId: 1,
+    cashierId,
     revision: 0,
     createdAt: issuedAt,
   });
@@ -71,7 +76,7 @@ async function addInvoice({
     issuedAt,
     issuerName: "Local de prueba",
     issuerDemoRuc: "0000000000000",
-    buyerName: "Consumidor final",
+    buyerName,
     vatBps: 0,
     discountCents: 0,
     subtotalCents: totalCents,
@@ -219,4 +224,101 @@ test("cuenta las opciones del helado armado y respeta el periodo de 7 días", as
     expect.objectContaining({ name: "Producto de prueba", units: 1 }),
   ]);
   expect(week.lowSupplies).toHaveLength(1);
+});
+
+test("filtra facturas por día local, estado, medio y cliente", async () => {
+  const now = new Date("2026-12-13T03:00:00Z");
+  await addInvoice({
+    issuedAt: new Date("2026-12-12T04:59:59Z"),
+    totalCents: 100,
+    method: "TRANSFER",
+    buyerName: "Cliente Alba",
+  });
+  await addInvoice({
+    issuedAt: new Date("2026-12-12T05:00:00Z"),
+    totalCents: 200,
+    method: "TRANSFER",
+    buyerName: "Cliente Alba",
+  });
+  await addInvoice({
+    issuedAt: now,
+    totalCents: 300,
+    method: "TRANSFER",
+    voidAt: now,
+    buyerName: "Cliente Alba",
+  });
+  await addInvoice({
+    issuedAt: now,
+    totalCents: 400,
+    buyerName: "Cliente Alba",
+  });
+  await addInvoice({ issuedAt: now, totalCents: 500, method: "TRANSFER" });
+  await addInvoice({
+    issuedAt: new Date("2026-12-13T05:00:00Z"),
+    totalCents: 600,
+    method: "TRANSFER",
+    buyerName: "Cliente Alba",
+  });
+
+  const search = { q: "Alba", estado: "vigentes", medio: "TRANSFER" };
+  for (const dates of [
+    { periodo: "hoy" },
+    { desde: "2026-12-12", hasta: "2026-12-12" },
+  ]) {
+    const result = await listInvoices(
+      invoiceFilters({ ...search, ...dates }, now),
+      db,
+    );
+    expect(result.rows.map(({ number }) => number)).toEqual([2]);
+    expect(result).toMatchObject({ count: 1, totalCents: 200 });
+  }
+  const yesterday = await listInvoices(
+    invoiceFilters({ ...search, periodo: "ayer" }, now),
+    db,
+  );
+  expect(yesterday.rows.map(({ number }) => number)).toEqual([1]);
+  const week = await listInvoices(
+    invoiceFilters({ ...search, periodo: "7d" }, now),
+    db,
+  );
+  expect(week.rows.map(({ number }) => number)).toEqual([2, 1]);
+  expect(week).toMatchObject({ count: 2, totalCents: 300 });
+  const voided = await listInvoices(
+    invoiceFilters({ q: "#000003", estado: "anuladas" }, now),
+    db,
+  );
+  expect(voided.rows.map(({ number }) => number)).toEqual([3]);
+  expect(await listInvoices(invoiceFilters({ q: "%" }, now), db)).toEqual({
+    rows: [],
+    count: 0,
+    totalCents: 0,
+  });
+  expect(
+    invoiceFilters(
+      { desde: "2026-02-30", q: ["una", "otra"], medio: "invalid" },
+      now,
+    ),
+  ).toMatchObject({ q: "", desde: "", start: undefined, medio: undefined });
+});
+
+test("resume solo las facturas vigentes del cajero en el día local", async () => {
+  const now = new Date("2026-12-13T03:00:00Z");
+  await db.insert(users).values({
+    id: 2,
+    username: "otro",
+    passwordHash: "prueba",
+    role: "CASHIER",
+    active: true,
+  });
+  await addInvoice({ issuedAt: now, totalCents: 400 });
+  await addInvoice({ issuedAt: now, totalCents: 500, cashierId: 2 });
+  await addInvoice({ issuedAt: now, totalCents: 600, voidAt: now });
+  await addInvoice({
+    issuedAt: new Date("2026-12-12T04:59:59Z"),
+    totalCents: 700,
+  });
+  expect(await readCashierToday(db, 1, now)).toEqual({
+    count: 1,
+    totalCents: 400,
+  });
 });

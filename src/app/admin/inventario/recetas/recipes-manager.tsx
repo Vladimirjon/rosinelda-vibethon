@@ -309,9 +309,9 @@ function ProductRecipeEditor({
           </Field>
 
           <div className="sm:pt-[30px]">
-            <Button disabled={adding} type="submit" variant="primary">
+            <Button disabled={adding} type="submit" variant="accent">
               <Plus aria-hidden="true" size={20} />
-              {adding ? "Agregando..." : "Agregar"}
+              {adding ? "Guardando..." : "Agregar"}
             </Button>
           </div>
         </form>
@@ -394,6 +394,7 @@ export function RecipesManager({
         {query && (
           <button
             aria-label="Limpiar búsqueda"
+            data-tooltip="Limpiar búsqueda"
             className="absolute top-0 right-0 inline-flex size-12 cursor-pointer items-center justify-center rounded-lg text-marron hover:bg-beige"
             onClick={() => setQuery("")}
             type="button"

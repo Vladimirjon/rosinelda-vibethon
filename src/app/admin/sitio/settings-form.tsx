@@ -165,7 +165,7 @@ export function SiteSettingsForm({
           />
         </Field>
         <div className="flex items-center pt-1">
-          <Button disabled={pending} type="submit" variant="primary">
+          <Button disabled={pending} type="submit" variant="accent">
             {pending ? "Guardando..." : "Guardar datos"}
           </Button>
         </div>

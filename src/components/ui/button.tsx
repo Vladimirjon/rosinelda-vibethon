@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes } from "react";
 export type ButtonVariant = "primary" | "accent" | "secondary" | "ghost";
 
 const baseButton =
-  "inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center gap-2 rounded-lg text-[17px] font-semibold transition-colors duration-150 motion-reduce:transition-none disabled:cursor-not-allowed disabled:no-underline";
+  "inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center gap-2 rounded-lg text-[17px] font-semibold staff-press disabled:cursor-not-allowed disabled:no-underline";
 
 const variantClasses: Readonly<Record<ButtonVariant, string>> = {
   primary:
@@ -38,6 +38,7 @@ export function Button({
   return (
     <button
       className={buttonClassName(variant, className)}
+      data-tooltip={props["aria-label"]}
       type={type}
       {...props}
     />

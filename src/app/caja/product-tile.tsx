@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { categoryColor } from "../../components/brand/category-color";
 import { hasProductImage } from "../../server/catalog/meta";
 import { formatUsd } from "../../server/money";
 import type { PosProduct } from "./types";
@@ -30,12 +29,11 @@ export function ProductTile({
       }
       className="counter-product relative flex min-w-0 cursor-pointer flex-col rounded-xl bg-blanco text-left"
       data-added={inCartQty > 0}
-      data-family={categoryColor(product.categoryName)}
       data-photo={showImage}
       onClick={() => onSelect(product)}
       type="button"
     >
-      <span className="relative grid aspect-[4/3] w-full shrink-0 place-items-center rounded-t-[11px] bg-(--family)">
+      <span className="relative grid aspect-[4/3] w-full shrink-0 place-items-center overflow-hidden rounded-t-[11px] bg-blanco">
         {showImage ? (
           <Image
             alt=""
@@ -46,7 +44,7 @@ export function ProductTile({
             src={product.imageUrl}
           />
         ) : (
-          <span className="p-3 text-center font-serif text-[clamp(1.125rem,2vw,1.5rem)] leading-tight text-balance wrap-anywhere">
+          <span className="counter-product-name relative px-3 py-4 text-center font-serif text-xl leading-tight text-balance">
             {product.name}
           </span>
         )}
@@ -61,15 +59,15 @@ export function ProductTile({
         </span>
       )}
 
-      <span className="counter-product-text flex min-h-18 w-full flex-1 flex-col justify-between gap-0.5 rounded-b-[11px] bg-(--family)/20 px-2.5 py-1.5">
+      <span className="flex w-full flex-1 flex-col justify-end gap-1 px-3 py-2.5">
         {showImage && (
-          <span className="text-lg leading-tight font-semibold wrap-anywhere">
+          <span className="text-base leading-tight font-semibold">
             {product.name}
           </span>
         )}
-        <span className="mt-auto text-xl leading-tight font-bold tabular-nums">
+        <span className="flex flex-wrap items-baseline gap-x-1.5 font-serif text-2xl leading-tight tabular-nums">
           {isBuilder && (
-            <span className="mr-1 text-sm font-semibold">Desde</span>
+            <span className="font-sans text-sm font-semibold">Desde</span>
           )}
           {price}
         </span>

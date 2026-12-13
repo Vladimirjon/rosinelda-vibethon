@@ -108,7 +108,7 @@ function PromotionForm({
           />
         </Field>
         <div className="flex items-center">
-          <Button disabled={pending} type="submit" variant="secondary">
+          <Button disabled={pending} type="submit" variant="accent">
             {pending
               ? "Guardando..."
               : promotionId === null

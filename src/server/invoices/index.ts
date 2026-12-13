@@ -1,12 +1,28 @@
-import { and, desc, eq, isNotNull, isNull, like, or } from "drizzle-orm";
-import { getDatabase } from "../db/client";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
+import { type createDatabase, getDatabase } from "../db/client";
 import {
   invoices,
   orderItemOptions,
   orderItems,
+  orders,
   payments,
   users,
 } from "../db/schema";
+
+import { shiftShopDay, shopDate, shopDayStart, shopMidnight } from "./format";
+
+type Database = Awaited<ReturnType<typeof createDatabase>>;
 
 export const INVOICE_LIST_LIMIT = 100;
 
@@ -19,34 +35,123 @@ export const paymentLabels = {
   REWARD: "Canje de puntos",
 } as const;
 
-export async function listInvoices(query: string, filter: InvoiceFilter) {
-  const db = await getDatabase();
-  const term = query.trim().slice(0, 64);
-  const folio = /^#?(\d{1,9})$/.exec(term)?.[1];
-  const byStatus =
-    filter === "vigentes"
-      ? isNull(invoices.voidAt)
-      : filter === "anuladas"
-        ? isNotNull(invoices.voidAt)
-        : undefined;
-  const byTerm = !term
-    ? undefined
-    : or(
-        folio ? eq(invoices.number, Number(folio)) : undefined,
-        like(invoices.buyerName, `%${term}%`),
-      );
-  return db
+export function invoiceFilters(
+  params: Record<string, string | string[] | undefined>,
+  now = new Date(),
+) {
+  const value = (key: string) => {
+    const entry = params[key];
+    return typeof entry === "string" ? entry : "";
+  };
+  const q = value("q").trim().slice(0, 64);
+  const status = value("estado");
+  const estado: InvoiceFilter =
+    status === "vigentes" || status === "anuladas" ? status : "todas";
+  const payment = value("medio");
+  const medio = Object.keys(paymentLabels).find((key) => key === payment) as
+    | keyof typeof paymentLabels
+    | undefined;
+  const requested = value("periodo");
+  const fromDate = shopMidnight(value("desde"));
+  const toDate = shopMidnight(value("hasta"));
+  const periodo =
+    !fromDate &&
+    !toDate &&
+    (requested === "hoy" || requested === "ayer" || requested === "7d")
+      ? requested
+      : undefined;
+  const today = shopDayStart(now);
+  const start = periodo
+    ? shiftShopDay(today, periodo === "7d" ? -6 : periodo === "ayer" ? -1 : 0)
+    : fromDate;
+  const end = periodo
+    ? shiftShopDay(today, periodo === "ayer" ? 0 : 1)
+    : toDate && shiftShopDay(toDate, 1);
+  return {
+    q,
+    estado,
+    medio,
+    periodo,
+    start,
+    end,
+    desde: fromDate && !periodo ? shopDate(fromDate) : "",
+    hasta: toDate && !periodo ? shopDate(toDate) : "",
+  };
+}
+
+export async function listInvoices(
+  filters: ReturnType<typeof invoiceFilters>,
+  database?: Database,
+) {
+  const db = database ?? (await getDatabase());
+  const folio = /^#?(\d{1,9})$/.exec(filters.q)?.[1];
+  const term = filters.q.replace(/[!%_]/g, "!$&");
+  const condition = and(
+    filters.estado === "vigentes" ? isNull(invoices.voidAt) : undefined,
+    filters.estado === "anuladas" ? isNotNull(invoices.voidAt) : undefined,
+    filters.medio ? eq(payments.method, filters.medio) : undefined,
+    filters.start ? gte(invoices.issuedAt, filters.start) : undefined,
+    filters.end ? lt(invoices.issuedAt, filters.end) : undefined,
+    term
+      ? or(
+          folio ? eq(invoices.number, Number(folio)) : undefined,
+          sql`${invoices.buyerName} like ${`%${term}%`} escape '!'`,
+        )
+      : undefined,
+  );
+  const payment = eq(payments.id, invoices.paymentId);
+  const [rows, [totals]] = await db.batch([
+    db
+      .select({
+        number: invoices.number,
+        issuedAt: invoices.issuedAt,
+        buyerName: invoices.buyerName,
+        totalCents: invoices.totalCents,
+        voidAt: invoices.voidAt,
+        method: payments.method,
+      })
+      .from(invoices)
+      .innerJoin(payments, payment)
+      .where(condition)
+      .orderBy(desc(invoices.number))
+      .limit(INVOICE_LIST_LIMIT),
+    db
+      .select({
+        count: count(),
+        totalCents:
+          sql<number>`coalesce(sum(${invoices.totalCents}), 0)`.mapWith(Number),
+      })
+      .from(invoices)
+      .innerJoin(payments, payment)
+      .where(condition),
+  ]);
+  return { rows, ...totals };
+}
+
+export async function readCashierToday(
+  db: Database,
+  cashierId: number,
+  now: Date,
+) {
+  const start = shopDayStart(now);
+  const [totals] = await db
     .select({
-      number: invoices.number,
-      issuedAt: invoices.issuedAt,
-      buyerName: invoices.buyerName,
-      totalCents: invoices.totalCents,
-      voidAt: invoices.voidAt,
+      count: count(),
+      totalCents: sql<number>`coalesce(sum(${invoices.totalCents}), 0)`.mapWith(
+        Number,
+      ),
     })
     .from(invoices)
-    .where(and(byStatus, byTerm))
-    .orderBy(desc(invoices.number))
-    .limit(INVOICE_LIST_LIMIT);
+    .innerJoin(orders, eq(orders.id, invoices.orderId))
+    .where(
+      and(
+        eq(orders.cashierId, cashierId),
+        isNull(invoices.voidAt),
+        gte(invoices.issuedAt, start),
+        lt(invoices.issuedAt, shiftShopDay(start, 1)),
+      ),
+    );
+  return totals;
 }
 
 export async function readInvoice(folio: number) {

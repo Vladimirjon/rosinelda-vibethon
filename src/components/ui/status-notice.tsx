@@ -2,6 +2,7 @@
 
 import { AlertCircle, CheckCircle2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "./button";
 
 export function StatusNotice({
   message,
@@ -16,64 +17,75 @@ export function StatusNotice({
 }) {
   const [visible, setVisible] = useState(true);
   const [paused, setPaused] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const isWarning = tone === "warning";
+  const toast = !isWarning && Boolean(autoDismissMs);
+  const dismissRef = useRef(onDismiss);
 
   useEffect(() => {
-    const node = containerRef.current;
-    if (!node || !autoDismissMs) return;
+    dismissRef.current = onDismiss;
+  }, [onDismiss]);
 
-    const pause = () => setPaused(true);
-    const resume = () => setPaused(false);
-    node.addEventListener("mouseenter", pause);
-    node.addEventListener("mouseleave", resume);
-    node.addEventListener("focusin", pause);
-    node.addEventListener("focusout", resume);
-    return () => {
-      node.removeEventListener("mouseenter", pause);
-      node.removeEventListener("mouseleave", resume);
-      node.removeEventListener("focusin", pause);
-      node.removeEventListener("focusout", resume);
-    };
-  }, [autoDismissMs]);
+  useEffect(() => {
+    if (!toast) return;
+    const frame = window.requestAnimationFrame(() => setAnnouncement(message));
+    return () => window.cancelAnimationFrame(frame);
+  }, [message, toast]);
 
   useEffect(() => {
     if (!visible || !autoDismissMs || paused) return;
-    const timer = window.setTimeout(() => {
-      setVisible(false);
-      onDismiss?.();
-    }, autoDismissMs);
+    const timer = window.setTimeout(() => setVisible(false), autoDismissMs);
     return () => window.clearTimeout(timer);
-  }, [visible, autoDismissMs, paused, onDismiss]);
+  }, [visible, autoDismissMs, paused]);
 
-  if (!visible) return null;
+  useEffect(() => {
+    if (visible) return;
+    const timer = window.setTimeout(
+      () => dismissRef.current?.(),
+      toast ? 220 : 0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [visible, toast]);
 
-  const isWarning = tone === "warning";
+  if (!visible && !toast) return null;
   const Icon = isWarning ? AlertCircle : CheckCircle2;
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: solo pausa el cierre del aviso, no es una acción
     <div
-      aria-live={isWarning ? "assertive" : "polite"}
-      className={`flex items-center justify-between gap-3 rounded-lg px-4 py-2 text-[16px] font-semibold text-marron ${
-        isWarning ? "bg-amarillo" : "bg-celeste"
-      }`}
-      ref={containerRef}
-      role={isWarning ? "alert" : "status"}
+      className={toast ? "staff-toast" : undefined}
+      data-visible={visible}
+      inert={!visible}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget))
+          setPaused(false);
+      }}
+      onFocus={() => setPaused(true)}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
-        <Icon aria-hidden="true" className="shrink-0" size={20} />
-        <p className="min-w-0">{message}</p>
-      </div>
-      <button
-        aria-label="Cerrar aviso"
-        className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg text-marron hover:underline"
-        onClick={() => {
-          setVisible(false);
-          onDismiss?.();
-        }}
-        type="button"
+      {toast && (
+        <p aria-live="polite" aria-atomic="true" className="sr-only">
+          {announcement}
+        </p>
+      )}
+      <div
+        className={`flex items-center justify-between gap-3 rounded-lg border border-beige px-4 py-2 text-base font-semibold text-marron ${isWarning ? "bg-amarillo" : "bg-blanco"}`}
+        role={isWarning ? "alert" : toast ? undefined : "status"}
       >
-        <X aria-hidden="true" size={20} />
-      </button>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Icon aria-hidden="true" className="shrink-0" size={20} />
+          <p>{message}</p>
+        </div>
+        <Button
+          aria-label="Cerrar aviso"
+          className="size-12 shrink-0 px-0"
+          onClick={() => setVisible(false)}
+          variant="ghost"
+        >
+          <X aria-hidden="true" size={20} />
+        </Button>
+      </div>
     </div>
   );
 }

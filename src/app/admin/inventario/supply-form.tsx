@@ -29,7 +29,7 @@ export function SupplyForm({
   supplyId,
   initialValues,
   hasMovements = false,
-  submitVariant = "primary",
+  submitVariant = "accent",
   showCancel = true,
 }: {
   mode: "create" | "edit";

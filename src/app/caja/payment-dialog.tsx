@@ -19,6 +19,7 @@ import {
   Input,
   Select,
 } from "../../components/ui/field";
+import { StatusNotice } from "../../components/ui/status-notice";
 import { formatUsd, formatUsdInput, parseUsdToCents } from "../../server/money";
 import {
   type ClientCloseSaleInput,
@@ -403,6 +404,7 @@ export function PaymentDialog({
         </h2>
         <button
           aria-label="Cerrar pantalla de pago"
+          data-tooltip="Cerrar pantalla de pago"
           className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg text-marron hover:bg-blanco/50 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={locked}
           onClick={handleDismiss}
@@ -414,18 +416,14 @@ export function PaymentDialog({
 
       {receipt ? (
         <div className="grid gap-6 overflow-y-auto px-5 py-6">
-          <div className="flex items-start gap-3 rounded-xl bg-celeste p-4 text-marron">
+          <StatusNotice autoDismissMs={4500} message="Venta registrada" />
+          <div className="flex items-center gap-3">
             <CheckCircle2
               aria-hidden="true"
-              className="mt-0.5 shrink-0"
-              size={24}
+              className="staff-success shrink-0"
+              size={32}
             />
-            <div>
-              <p className="text-[18px] font-bold">Cobro registrado</p>
-              <p className="text-[15px]">
-                La factura se emitió y el inventario se actualizó.
-              </p>
-            </div>
+            <p className="text-lg font-semibold">Factura emitida</p>
           </div>
 
           <dl className="grid gap-3 border-y border-beige py-4 text-[17px]">
@@ -453,7 +451,7 @@ export function PaymentDialog({
             <Button
               className="w-full text-[18px]"
               onClick={handleFinishNewSale}
-              variant="primary"
+              variant="accent"
             >
               Nueva venta
             </Button>
@@ -500,7 +498,7 @@ export function PaymentDialog({
 
           {feedback?.kind === "rejected" && (
             <div
-              className="grid gap-3 rounded-xl border-2 border-marron bg-amarillo p-4 text-marron"
+              className="staff-shake grid gap-3 rounded-xl border border-beige bg-amarillo p-4 text-marron"
               role="alert"
             >
               <div className="flex items-start gap-2.5">
@@ -548,7 +546,7 @@ export function PaymentDialog({
 
           {feedback?.kind === "insufficient_stock" && (
             <div
-              className="grid gap-3 rounded-xl border-2 border-marron bg-amarillo p-4 text-marron"
+              className="staff-shake grid gap-3 rounded-xl border border-beige bg-amarillo p-4 text-marron"
               role="alert"
             >
               <div className="flex items-start gap-2.5">
@@ -606,7 +604,7 @@ export function PaymentDialog({
                 </div>
               </div>
               <div>
-                <Button onClick={handleFinishNewSale} variant="primary">
+                <Button onClick={handleFinishNewSale} variant="accent">
                   Nueva venta
                 </Button>
               </div>
@@ -643,7 +641,7 @@ export function PaymentDialog({
 
           {isPendingConfirmation && (
             <div
-              className="grid gap-3 rounded-xl border-2 border-marron bg-amarillo p-4 text-marron"
+              className="staff-shake grid gap-3 rounded-xl border border-beige bg-amarillo p-4 text-marron"
               role="alert"
             >
               <div className="flex items-start gap-2.5">
@@ -668,7 +666,7 @@ export function PaymentDialog({
                   className="w-full"
                   disabled={submitting}
                   onClick={handleRetryPending}
-                  variant="primary"
+                  variant="accent"
                 >
                   <RefreshCw aria-hidden="true" size={18} />
                   {submitting ? "Consultando..." : "Consultar de nuevo"}
@@ -683,23 +681,23 @@ export function PaymentDialog({
                 <legend className="mb-1 text-[16px] font-semibold text-marron">
                   Medio de pago
                 </legend>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {(
                     [
                       { id: "CASH", label: "Efectivo", Icon: Banknote },
-                      { id: "CARD", label: "Tarjeta", Icon: CreditCard },
                       {
                         id: "TRANSFER",
                         label: "Transferencia",
                         Icon: ArrowLeftRight,
                       },
+                      { id: "CARD", label: "Tarjeta", Icon: CreditCard },
                     ] as const
                   ).map(({ id, label, Icon }) => {
                     const active = method === id;
                     return (
                       <button
                         aria-pressed={active}
-                        className={`flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-[14px] font-semibold transition-colors duration-150 motion-reduce:transition-none sm:text-[15px] ${
+                        className={`flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-[14px] font-semibold sm:text-[15px] ${
                           active
                             ? "border-2 border-marron bg-amarillo text-marron"
                             : "border border-marron-claro bg-blanco text-marron hover:bg-beige"
@@ -748,7 +746,7 @@ export function PaymentDialog({
 
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <Button
-                      className="tabular-nums"
+                      className="min-h-14 text-xl tabular-nums"
                       disabled={submitting || !quote}
                       onClick={() => {
                         if (!quote) return;
@@ -761,7 +759,7 @@ export function PaymentDialog({
                     </Button>
                     {QUICK_BILLS.map((bill) => (
                       <Button
-                        className="tabular-nums"
+                        className="min-h-14 text-xl tabular-nums"
                         disabled={submitting}
                         key={bill.cents}
                         onClick={() => {
@@ -788,7 +786,7 @@ export function PaymentDialog({
                         <span className="text-[16px] font-semibold">
                           Vuelto
                         </span>
-                        <span className="font-serif text-[26px] leading-none tabular-nums">
+                        <span className="font-serif text-[clamp(2rem,6vw,3.25rem)] leading-none tabular-nums">
                           {formatUsd(cashChangeCents)}
                         </span>
                       </>
@@ -838,7 +836,7 @@ export function PaymentDialog({
                       return (
                         <button
                           aria-pressed={active}
-                          className={`grid min-h-14 cursor-pointer gap-0.5 rounded-lg px-4 py-3 text-left transition-colors duration-150 motion-reduce:transition-none ${
+                          className={`grid min-h-14 cursor-pointer gap-0.5 rounded-lg px-4 py-3 text-left ${
                             active
                               ? "border-2 border-marron bg-amarillo text-marron"
                               : "border border-marron-claro bg-blanco text-marron hover:bg-beige"
@@ -863,33 +861,42 @@ export function PaymentDialog({
               )}
 
               {method === "TRANSFER" && (
-                <Field
-                  error={fieldErrorTransfer}
-                  hint="Dato de prueba obligatorio, hasta 64 caracteres."
-                  htmlFor="transfer-ref"
-                  label="Referencia de transferencia"
-                >
-                  <Input
-                    aria-describedby={fieldDescribedBy("transfer-ref", {
-                      hasHint: true,
-                      hasError: Boolean(fieldErrorTransfer),
-                    })}
-                    autoComplete="off"
+                <div className="grid gap-2">
+                  <Field
+                    error={fieldErrorTransfer}
+                    hint="Ingresa la referencia del comprobante, hasta 64 caracteres."
+                    htmlFor="transfer-ref"
+                    label="Referencia de transferencia"
+                  >
+                    <Input
+                      aria-describedby={fieldDescribedBy("transfer-ref", {
+                        hasHint: true,
+                        hasError: Boolean(fieldErrorTransfer),
+                      })}
+                      autoComplete="off"
+                      disabled={submitting}
+                      id="transfer-ref"
+                      invalid={Boolean(fieldErrorTransfer)}
+                      maxLength={64}
+                      onBlur={() => setTransferTouched(true)}
+                      onChange={(event) => {
+                        setTransferRef(event.target.value);
+                        setPendingAttempt(null);
+                        if (feedback?.kind === "validation") setFeedback(null);
+                      }}
+                      required
+                      value={transferRef}
+                    />
+                  </Field>
+                  <Button
                     disabled={submitting}
-                    id="transfer-ref"
-                    invalid={Boolean(fieldErrorTransfer)}
-                    maxLength={64}
-                    onBlur={() => setTransferTouched(true)}
-                    onChange={(event) => {
-                      setTransferRef(event.target.value);
-                      setPendingAttempt(null);
-                      if (feedback?.kind === "validation") setFeedback(null);
-                    }}
-                    placeholder="Ejemplo: DEMO-1234"
-                    required
-                    value={transferRef}
-                  />
-                </Field>
+                    onClick={() => selectMethod("CASH")}
+                    variant="ghost"
+                  >
+                    <Banknote aria-hidden="true" size={18} />
+                    ¿No pasa la transferencia? Cobrar en efectivo
+                  </Button>
+                </div>
               )}
 
               <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
@@ -902,12 +909,13 @@ export function PaymentDialog({
                 </Button>
                 <Button
                   className="flex-1 text-[18px] tabular-nums sm:flex-none"
+                  aria-busy={submitting}
                   disabled={!canSubmit}
                   onClick={handleSubmit}
                   variant="primary"
                 >
                   {submitting
-                    ? "Procesando..."
+                    ? "Cobrando..."
                     : quote
                       ? `Cobrar ${formatUsd(quote.totalCents)}`
                       : "Cobrar"}

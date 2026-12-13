@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { BrandLogo } from "../../../components/brand/logo";
 import { StaffPage } from "../../../components/staff/staff-page";
 import { buttonClassName } from "../../../components/ui/button";
+import { StatusNotice } from "../../../components/ui/status-notice";
 import { requireUser } from "../../../server/auth";
 import { getDatabase } from "../../../server/db/client";
 import { settings } from "../../../server/db/schema";
@@ -17,8 +18,10 @@ import { VoidForm } from "./void-form";
 
 export default async function InvoicePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ folio: string }>;
+  searchParams: Promise<{ anulada?: string }>;
 }) {
   const user = await requireUser();
   const { folio } = await params;
@@ -27,6 +30,7 @@ export default async function InvoicePage({
   if (!data) notFound();
 
   const { invoice, lines } = data;
+  const showVoidNotice = invoice.voidAt && (await searchParams).anulada === "1";
   const db = await getDatabase();
   const shop = await db
     .select({ contactText: settings.contactText })
@@ -56,6 +60,9 @@ export default async function InvoicePage({
 
   return (
     <StaffPage path="/facturas" user={user}>
+      {showVoidNotice && (
+        <StatusNotice autoDismissMs={4500} message="Factura anulada" />
+      )}
       <div className="invoice-desk">
         <aside aria-label="Acciones de la factura" className="invoice-actions">
           <div className="invoice-actions-main">
@@ -76,8 +83,8 @@ export default async function InvoicePage({
         </aside>
         <article aria-labelledby="invoice-number" className="invoice-paper">
           <header className="invoice-letterhead">
-            <div className="grid min-w-0 gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
-              <BrandLogo className="h-auto w-28" />
+            <div className="grid min-w-0 gap-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+              <BrandLogo className="h-auto w-16" />
               <div className="min-w-0">
                 <p className="font-serif text-[22px] leading-tight wrap-anywhere">
                   {invoice.issuerName}
@@ -89,7 +96,7 @@ export default async function InvoicePage({
                 </address>
               </div>
             </div>
-            <div className="grid content-start gap-1 self-start rounded-lg border border-beige p-3 text-sm sm:p-4">
+            <div className="grid content-start gap-1 self-start border-l border-beige pl-3 text-sm">
               <h2 className="text-base font-semibold" id="invoice-number">
                 Factura
                 <span className="mt-1 block font-serif text-[clamp(1.1875rem,3vw,2rem)] leading-tight font-normal wrap-anywhere">
@@ -118,7 +125,7 @@ export default async function InvoicePage({
             </div>
           )}
 
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-beige py-3 sm:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-y border-beige py-2 sm:grid-cols-3">
             {fields.map(({ label, value }) => (
               <div
                 className="min-w-0 wrap-anywhere first:col-span-2 sm:first:col-span-1"
@@ -146,13 +153,13 @@ export default async function InvoicePage({
                   <td>
                     <span className="font-semibold">{line.name}</span>
                     {line.extras.length > 0 && (
-                      <ul className="list-disc pl-3 text-sm leading-snug">
-                        {line.extras.map(({ id, name, qty }) => (
-                          <li key={id}>
-                            {qty > 1 ? `${qty} de ${name}` : name}
-                          </li>
-                        ))}
-                      </ul>
+                      <p className="text-sm leading-snug">
+                        {line.extras
+                          .map(({ name, qty }) =>
+                            qty > 1 ? `${qty} de ${name}` : name,
+                          )
+                          .join(", ")}
+                      </p>
                     )}
                   </td>
                   <td>{formatUsd(line.unitCents)}</td>
@@ -189,7 +196,7 @@ export default async function InvoicePage({
 
           <footer className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-beige pt-3">
             <p className="font-serif text-sm">El placer de saborear</p>
-            <p className="text-[13px] text-marron-claro">
+            <p className="text-sm text-marron-claro">
               Documento de demostración, sin validez tributaria
             </p>
           </footer>

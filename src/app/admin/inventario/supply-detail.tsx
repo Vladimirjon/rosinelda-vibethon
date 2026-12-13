@@ -91,7 +91,7 @@ export function SupplyDetail({
           Registrar ingreso
         </h3>
         <ReceiptForm
-          submitVariant="primary"
+          submitVariant="accent"
           supplyId={supply.id}
           supplyName={supply.name}
           unit={supply.unit}

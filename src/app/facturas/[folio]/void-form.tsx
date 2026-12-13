@@ -39,9 +39,9 @@ export function VoidForm({ folio }: { folio: number }) {
           className="justify-self-start"
           disabled={pending}
           type="submit"
-          variant="secondary"
+          variant="primary"
         >
-          {pending ? "Anulando" : "Confirmar anulación"}
+          {pending ? "Anulando..." : "Confirmar anulación"}
         </Button>
       </form>
     </details>

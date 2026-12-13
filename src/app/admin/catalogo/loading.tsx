@@ -13,7 +13,10 @@ export default function CatalogLoading() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 max-lg:basis-full">
             <Skeleton className="h-12 min-w-[220px] flex-1 rounded-lg sm:max-w-sm" />
-            <Skeleton className="h-12 w-52 rounded-lg" />
+            <div className="staff-segments">
+              <Skeleton className="h-12 w-20 rounded-lg" />
+              <Skeleton className="h-12 w-20 rounded-lg" />
+            </div>
           </div>
           <Skeleton className="h-12 w-40 rounded-lg" />
         </div>
@@ -40,7 +43,7 @@ export default function CatalogLoading() {
                     </div>
                     <Skeleton className="h-5 w-16 rounded" />
                     <div className="flex gap-2">
-                      <Skeleton className="h-12 w-24 rounded-lg" />
+                      <Skeleton className="size-12 rounded-lg" />
                       <Skeleton className="h-12 w-20 rounded-lg" />
                     </div>
                   </div>

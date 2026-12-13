@@ -1,5 +1,7 @@
+export const shopTimeZone = "America/Guayaquil";
+
 const dateTime = new Intl.DateTimeFormat("es-EC", {
-  timeZone: "America/Guayaquil",
+  timeZone: shopTimeZone,
   dateStyle: "medium",
   timeStyle: "short",
 });
@@ -10,4 +12,31 @@ export function formatIssuedAt(date: Date) {
 
 export function formatFolio(folio: number) {
   return String(folio).padStart(6, "0");
+}
+
+const shopCalendar = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: shopTimeZone,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function shopDate(date: Date) {
+  return shopCalendar.format(date);
+}
+
+export function shopDayStart(date: Date) {
+  return new Date(`${shopDate(date)}T00:00:00-05:00`);
+}
+
+export function shopMidnight(day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+  const date = new Date(`${day}T00:00:00-05:00`);
+  if (Number.isFinite(date.getTime()) && shopDate(date) === day) return date;
+}
+
+export function shiftShopDay(date: Date, days: number) {
+  const shifted = new Date(date);
+  shifted.setUTCDate(shifted.getUTCDate() + days);
+  return shifted;
 }

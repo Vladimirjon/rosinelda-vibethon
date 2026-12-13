@@ -33,6 +33,7 @@ export function OrderPanel({
   onClear,
   onRetryQuote,
   onCharge,
+  paymentOpen = false,
   onClose,
 }: {
   discount: number;
@@ -49,6 +50,7 @@ export function OrderPanel({
   onClear: () => void;
   onRetryQuote: () => void;
   onCharge: () => void;
+  paymentOpen?: boolean;
   onClose?: () => void;
 }) {
   const unitCount = countCartUnits(entries);
@@ -93,6 +95,7 @@ export function OrderPanel({
           {onClose && (
             <button
               aria-label="Cerrar pedido"
+              data-tooltip="Cerrar pedido"
               className="inline-flex size-12 cursor-pointer items-center justify-center rounded-lg text-marron hover:bg-beige"
               onClick={onClose}
               type="button"
@@ -220,7 +223,13 @@ export function OrderPanel({
         )}
       </div>
 
-      <div className="grid gap-2.5 border-t border-beige bg-blanco px-4 py-3">
+      <div
+        className={
+          entries.length
+            ? "grid gap-2.5 border-t border-beige bg-blanco px-4 py-3"
+            : "hidden"
+        }
+      >
         <label
           className="flex items-center justify-between gap-3 text-[15px] text-marron-claro"
           htmlFor={discountId}
@@ -272,7 +281,7 @@ export function OrderPanel({
                   : "..."}
             </dd>
           </div>
-          <div className="mt-1 grid gap-1 rounded-lg bg-amarillo px-3 py-2.5">
+          <div className="mt-1 grid gap-1 border-t border-beige py-2.5">
             <dt className="text-base font-semibold">Total</dt>
             <dd className="min-h-10 font-serif text-[42px] leading-none tabular-nums">
               {total === null ? (
@@ -288,18 +297,20 @@ export function OrderPanel({
           </div>
         </dl>
 
-        <Button
-          className="counter-charge w-full text-[18px] tabular-nums"
-          disabled={!canCharge}
-          onClick={onCharge}
-          variant="primary"
-        >
-          {quoteLoading && entries.length > 0
-            ? "Calculando total..."
-            : entries.length > 0 && quote && quoteReady
-              ? `Cobrar ${formatUsd(quote.totalCents)}`
-              : "Cobrar $0.00"}
-        </Button>
+        {!paymentOpen && (
+          <Button
+            className="counter-charge w-full text-[18px] tabular-nums"
+            disabled={!canCharge}
+            onClick={onCharge}
+            variant="primary"
+          >
+            {quoteLoading && entries.length > 0
+              ? "Calculando total..."
+              : entries.length > 0 && quote && quoteReady
+                ? `Cobrar ${formatUsd(quote.totalCents)}`
+                : "Cobrar $0.00"}
+          </Button>
+        )}
       </div>
     </div>
   );

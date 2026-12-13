@@ -15,7 +15,7 @@ export function ReceiptForm({
   supplyId,
   supplyName,
   unit,
-  submitVariant = "primary",
+  submitVariant = "accent",
   showInlineNotice = true,
   onSaved,
   onCancel,

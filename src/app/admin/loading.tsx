@@ -9,16 +9,16 @@ const lowSupplies = ["s1", "s2", "s3"];
 export default function AdminPanelLoading() {
   return (
     <StaffPage path="/admin">
-      <LoadingRegion className="grid min-w-0 gap-8 px-5 py-6 md:px-8 md:py-8 lg:px-12">
-        <div className="flex flex-wrap gap-4 py-2">
+      <LoadingRegion className="staff-content grid min-w-0 gap-6">
+        <div className="staff-segments">
           {ranges.map((id) => (
-            <Skeleton className="h-6 w-16 rounded" key={id} />
+            <Skeleton className="h-12 w-16 rounded-lg" key={id} />
           ))}
         </div>
 
         <section className="grid gap-3">
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
-            <Skeleton className="h-14 w-52 rounded md:h-18 md:w-72" />
+            <Skeleton className="h-10 w-40 rounded md:h-12 md:w-48" />
             <Skeleton className="h-5 w-48 rounded" />
           </div>
           <Skeleton className="h-5 w-32 rounded" />

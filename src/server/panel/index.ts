@@ -7,6 +7,7 @@ import {
   payments,
   supplies,
 } from "../db/schema";
+import { shiftShopDay, shopDayStart } from "../invoices/format";
 
 export type PanelRange = "hoy" | "7d" | "30d";
 type PanelDatabase = Awaited<ReturnType<typeof createDatabase>>;
@@ -24,13 +25,11 @@ const paymentMethods = [
 ] as const;
 
 function dayBounds(range: PanelRange, now: Date) {
-  const guayaquilNow = new Date(now.getTime() - 5 * 60 * 60 * 1000);
-  const year = guayaquilNow.getUTCFullYear();
-  const month = guayaquilNow.getUTCMonth();
-  const day = guayaquilNow.getUTCDate();
-  const start = Date.UTC(year, month, day - rangeDays[range] + 1, 5);
-  const end = Date.UTC(year, month, day + 1, 5);
-  return { start: new Date(start), end: new Date(end) };
+  const today = shopDayStart(now);
+  return {
+    start: shiftShopDay(today, 1 - rangeDays[range]),
+    end: shiftShopDay(today, 1),
+  };
 }
 
 function addSafe(total: number, amount: number) {

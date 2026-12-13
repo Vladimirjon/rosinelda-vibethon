@@ -77,12 +77,12 @@ export function StaffPage({
         {area.tabs && (
           <nav
             aria-label="Administración"
-            className="flex flex-wrap gap-x-5 border-b border-beige px-5 text-[17px] md:px-8 lg:px-12"
+            className="flex flex-wrap gap-1 border-b border-beige px-4 py-2 text-base md:px-6"
           >
             {area.tabs.map(({ href, label }) => (
               <Link
                 aria-current={path === href ? "page" : undefined}
-                className="inline-flex min-h-12 min-w-12 items-center justify-center decoration-2 underline-offset-8 hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline"
+                className="category-tab"
                 href={href}
                 key={href}
               >
@@ -97,7 +97,9 @@ export function StaffPage({
               {summary}
             </p>
             <p className="text-[17px] text-marron-claro">
-              Este módulo se está construyendo.
+              {path === "/cocina"
+                ? "Este módulo se está construyendo."
+                : "Vuelve a Caja para registrar una venta."}
             </p>
           </div>
         )}

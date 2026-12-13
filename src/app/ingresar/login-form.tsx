@@ -35,13 +35,17 @@ export function LoginForm() {
           type="password"
         />
       </label>
-      {error && (
-        <p role="alert" className="rounded-xl bg-amarillo px-3 py-2">
+      {error && !pending && (
+        <p
+          role="alert"
+          className="staff-shake rounded-lg border border-beige bg-amarillo px-3 py-2"
+        >
           {error}
         </p>
       )}
       <button
-        className="primary-button justify-self-start"
+        className="accent-button staff-entry-button justify-self-start"
+        aria-busy={pending}
         disabled={pending}
         type="submit"
       >
