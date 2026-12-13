@@ -95,11 +95,13 @@ export async function readFlavorOfDay(
   database?: PanelDatabase,
 ) {
   const db = database ?? (await getDatabase());
+  // Los mismos 7 días del panel: hoy y los seis anteriores en Guayaquil.
+  const { start } = dayBounds("7d", now);
   const queries = flavorQueries(
     db,
     and(
       isNull(invoices.voidAt),
-      gte(invoices.issuedAt, shiftShopDay(now, -7)),
+      gte(invoices.issuedAt, start),
       lte(invoices.issuedAt, now),
     ),
     true,

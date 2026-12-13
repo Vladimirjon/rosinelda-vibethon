@@ -148,6 +148,12 @@ export function PaymentDialog({
     setRewardQuote(null);
   }, [orderId]);
 
+  // Un canje cotizado deja de valer si cambia el pedido o el descuento.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: basta con saber que la cotización del carrito cambió
+  useEffect(() => {
+    setRewardQuote(null);
+  }, [cartQuote]);
+
   useEffect(() => {
     if (open && quote && !cashText && !receipt) {
       setCashText(formatUsdInput(quote.totalCents));

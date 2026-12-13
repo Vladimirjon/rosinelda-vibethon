@@ -236,11 +236,11 @@ test("las barras cuentan ventas vigentes por hora local y ambas formas de vender
   ).toEqual(["Reponer 1 ml"]);
 });
 
-test("el helado del día incluye el inicio exacto de la ventana de siete días", async () => {
+test("el helado del día usa los mismos siete días que el panel", async () => {
   const now = new Date("2026-02-08T16:00:00.000Z");
   await db.update(products).set({ kind: "FLAVOR" }).where(eq(products.id, 1));
   await addInvoice({
-    issuedAt: new Date("2026-02-01T15:59:59.999Z"),
+    issuedAt: new Date("2026-02-02T04:59:59.999Z"),
     totalCents: 100,
     qty: 50,
   });
@@ -251,7 +251,7 @@ test("el helado del día incluye el inicio exacto de la ventana de siete días",
   });
   await expect(readFlavorOfDay(now, db)).resolves.toBeUndefined();
   await addInvoice({
-    issuedAt: new Date("2026-02-01T16:00:00.000Z"),
+    issuedAt: new Date("2026-02-02T05:00:00.000Z"),
     totalCents: 100,
     qty: 2,
   });
@@ -297,7 +297,7 @@ test("cuenta las opciones del helado armado y respeta el periodo de 7 días", as
     priceCentsSnapshot: 100,
   });
   await addInvoice({
-    issuedAt: new Date("2026-02-01T16:00:00.000Z"),
+    issuedAt: new Date("2026-02-02T05:00:00.000Z"),
     totalCents: 900,
   });
 

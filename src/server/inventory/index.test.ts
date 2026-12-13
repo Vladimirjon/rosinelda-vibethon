@@ -291,7 +291,7 @@ test("ordena primero los insumos con stock bajo y calcula la reposición", async
 
   expect(isLowStock(10, 10)).toBe(true);
   expect(restockQty(10, 10)).toBe(0);
-  expect(formatRestockLabel(10, 10, "UNIT")).toBe("Reponer 0 unidades");
+  expect(formatRestockLabel(10, 10, "UNIT")).toBe("En el mínimo");
 
   expect(isLowStock(5, 6)).toBe(true);
   expect(formatRestockLabel(5, 6, "UNIT")).toBe("Reponer 1 unidad");

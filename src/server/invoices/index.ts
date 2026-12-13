@@ -177,7 +177,8 @@ export async function readInvoice(folio: number) {
 }
 
 export async function readTicket(token: string, database?: Database) {
-  if (!token) return;
+  // Un token es un UUID: lo demás ni llega a la base.
+  if (!token || token.length > 36) return;
   const db = database ?? (await getDatabase());
   const [ticket] = await db
     .select({
