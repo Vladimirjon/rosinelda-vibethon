@@ -139,8 +139,8 @@ Los comandos de migración son `pnpm db:generate` y `pnpm db:migrate`.
 
 | Rol | Usuario | Contraseña |
 |---|---|---|
-| Administrador | `admin` | `PENDIENTE` |
-| Cajero | `cajero` | `PENDIENTE` |
+| Administrador | `admin` | `FmbOpY2dtlsgnOWh5ZJD` |
+| Cajero | `cajero` | `FmbOpY2dtlsgnOWh5ZJD` |
 
 Estas credenciales aplican en https://rosinelda-vibethon-topaz.vercel.app/ingresar.
 
