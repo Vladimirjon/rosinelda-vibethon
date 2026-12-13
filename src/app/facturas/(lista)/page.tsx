@@ -1,17 +1,17 @@
 import { Search, X } from "lucide-react";
 import Link from "next/link";
-import { StaffPage } from "../../components/staff/staff-page";
-import { Button, buttonClassName } from "../../components/ui/button";
-import { controlClassName } from "../../components/ui/field";
-import { requireUser } from "../../server/auth";
+import { StaffPage } from "../../../components/staff/staff-page";
+import { Button, buttonClassName } from "../../../components/ui/button";
+import { controlClassName } from "../../../components/ui/field";
+import { requireUser } from "../../../server/auth";
 import {
   INVOICE_LIST_LIMIT,
   invoiceFilters,
   listInvoices,
   paymentLabels,
-} from "../../server/invoices";
-import { formatFolio, formatIssuedAt } from "../../server/invoices/format";
-import { formatUsd } from "../../server/money";
+} from "../../../server/invoices";
+import { formatFolio, formatIssuedAt } from "../../../server/invoices/format";
+import { formatUsd } from "../../../server/money";
 
 const periods = [
   { value: "hoy", label: "Hoy" },

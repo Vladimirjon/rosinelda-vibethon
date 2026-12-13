@@ -42,6 +42,9 @@ export function BuilderDialog({
     () => initialDraft ?? emptyBuilderDraft(null),
   );
   const [quotedTotalCents, setQuotedTotalCents] = useState<number | null>(null);
+  const [insufficientSupplies, setInsufficientSupplies] = useState<string[]>(
+    [],
+  );
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -63,6 +66,7 @@ export function BuilderDialog({
     if (!product || !ready) {
       requestSeqRef.current += 1;
       setQuotedTotalCents(null);
+      setInsufficientSupplies([]);
       setQuoteLoading(false);
       setQuoteError(null);
       return;
@@ -78,14 +82,17 @@ export function BuilderDialog({
         if (requestSeqRef.current !== seq) return;
         if (result.ok) {
           setQuotedTotalCents(result.quote.totalCents);
+          setInsufficientSupplies(result.insufficientSupplies);
         } else {
           setQuotedTotalCents(null);
+          setInsufficientSupplies([]);
           setQuoteError(result.message);
         }
       })
       .catch(() => {
         if (requestSeqRef.current !== seq) return;
         setQuotedTotalCents(null);
+        setInsufficientSupplies([]);
         setQuoteError(
           "No se pudo calcular el total. Revisa la conexión e intenta de nuevo.",
         );
@@ -378,6 +385,23 @@ export function BuilderDialog({
               </section>
             )}
 
+            {insufficientSupplies.length > 0 && (
+              <p
+                className="flex items-start gap-2.5 rounded-lg bg-amarillo px-4 py-3 text-[15px] text-marron"
+                role="alert"
+              >
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0"
+                  size={18}
+                />
+                <span className="min-w-0 wrap-anywhere">
+                  <strong>Stock insuficiente:</strong>{" "}
+                  {insufficientSupplies.join(", ")}.
+                </span>
+              </p>
+            )}
+
             {quoteError && (
               <p
                 className="flex items-start gap-2.5 rounded-lg bg-amarillo px-4 py-3 text-[15px] font-semibold text-marron"
@@ -402,28 +426,34 @@ export function BuilderDialog({
           <div className="grid gap-3 border-t border-beige bg-blanco px-5 py-4">
             <div
               aria-live="polite"
-              className="flex items-end justify-between gap-3"
+              className="flex flex-wrap items-center justify-between gap-3"
             >
-              <ScoopDrop
-                cone={/cono/i.test(
-                  containers.find(({ id }) => id === draft.containerId)?.name ??
-                    "",
-                )}
-                scoops={scoopsFrom(flavors, draft.flavors)}
-                size={56}
-              />
-              <span className="text-[16px] font-semibold text-marron">
-                Total del helado
-              </span>
-              <span className="font-serif text-[26px] leading-none text-marron tabular-nums">
-                {!ready
-                  ? "Elige opciones"
-                  : quoteLoading
-                    ? "Calculando..."
-                    : quotedTotalCents !== null
-                      ? formatUsd(quotedTotalCents)
+              <div className="flex min-w-0 items-center gap-3">
+                <ScoopDrop
+                  cone={/cono/i.test(
+                    containers.find(({ id }) => id === draft.containerId)
+                      ?.name ?? "",
+                  )}
+                  scoops={scoopsFrom(flavors, draft.flavors)}
+                  size={56}
+                />
+                <span className="text-[16px] font-semibold text-marron">
+                  Total del helado
+                </span>
+              </div>
+              {ready && !quoteLoading && quotedTotalCents !== null ? (
+                <span className="font-serif text-[26px] leading-none text-marron tabular-nums">
+                  {formatUsd(quotedTotalCents)}
+                </span>
+              ) : (
+                <span className="text-[15px] text-marron-claro">
+                  {!ready
+                    ? "Elige opciones"
+                    : quoteLoading
+                      ? "Calculando..."
                       : "Sin precio"}
-              </span>
+                </span>
+              )}
             </div>
 
             {!ready && (

@@ -7,7 +7,7 @@ import {
   stockMovements,
   supplies,
 } from "../db/schema";
-import type { quoteCart, SalesTx } from "./quote";
+import type { quoteCart, SalesDb, SalesTx } from "./quote";
 
 type QuotedLine = Awaited<ReturnType<typeof quoteCart>>["lines"][number];
 type Order = typeof orders.$inferSelect;
@@ -138,7 +138,10 @@ export async function saveOrder(
   }
 }
 
-export async function readDemand(tx: SalesTx, lines: QuotedLine[]) {
+export async function readDemand(
+  tx: Pick<SalesDb, "select">,
+  lines: QuotedLine[],
+) {
   const productUnits = new Map<number, bigint>();
   function addUnits(id: number, units: bigint) {
     productUnits.set(id, (productUnits.get(id) ?? BigInt(0)) + units);

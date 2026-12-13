@@ -20,6 +20,7 @@ import {
   Select,
 } from "../../components/ui/field";
 import { StatusNotice } from "../../components/ui/status-notice";
+import { formatFolio } from "../../server/invoices/format";
 import { formatUsd, formatUsdInput, parseUsdToCents } from "../../server/money";
 import {
   type ClientCloseSaleInput,
@@ -352,7 +353,7 @@ export function PaymentDialog({
           kind: "conflict",
           message:
             result.folio !== undefined
-              ? `Este intento ya se registró en la factura #${result.folio}.`
+              ? `Este intento ya se registró en la factura ${formatFolio(result.folio)}.`
               : "Este intento de cobro ya se usó con otros datos. Intenta de nuevo.",
         });
         return;
@@ -506,7 +507,7 @@ export function PaymentDialog({
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-marron-claro">Folio</dt>
               <dd className="font-serif text-[28px] leading-none text-marron tabular-nums">
-                #{receipt.folio}
+                {formatFolio(receipt.folio)}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
@@ -707,7 +708,8 @@ export function PaymentDialog({
                 <div className="grid gap-1">
                   <p className="text-[16px] font-bold">Pedido ya facturado</p>
                   <p className="text-[15px] tabular-nums">
-                    Este pedido ya tiene la factura #{feedback.folio}.
+                    Este pedido ya tiene la factura{" "}
+                    {formatFolio(feedback.folio)}.
                   </p>
                 </div>
               </div>

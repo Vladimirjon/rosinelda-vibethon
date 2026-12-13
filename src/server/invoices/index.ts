@@ -17,6 +17,7 @@ import {
   orderItems,
   orders,
   payments,
+  products,
   users,
 } from "../db/schema";
 
@@ -210,9 +211,11 @@ async function readInvoiceLines(db: Database, orderId: string) {
         name: orderItemOptions.nameSnapshot,
         qty: orderItemOptions.qtyPerUnit,
         priceCents: orderItemOptions.priceCentsSnapshot,
+        kind: products.kind,
       })
       .from(orderItemOptions)
       .innerJoin(orderItems, eq(orderItems.id, orderItemOptions.orderItemId))
+      .innerJoin(products, eq(products.id, orderItemOptions.productId))
       .where(eq(orderItems.orderId, orderId)),
   ]);
 
@@ -232,6 +235,7 @@ async function readInvoiceLines(db: Database, orderId: string) {
         id: extra.productId,
         name: extra.name ?? "Opción",
         qty: extra.qty,
+        kind: extra.kind,
       })),
     };
   });

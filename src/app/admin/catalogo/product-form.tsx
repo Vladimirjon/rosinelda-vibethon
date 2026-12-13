@@ -68,16 +68,23 @@ export function ProductForm({
     initialState,
   );
   const [values, setValues] = useState<ProductFormValues>(initialValues);
+  const [selectedFileName, setSelectedFileName] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (state.status === "saved") {
       setValues((prev) => ({ ...prev, removeImage: false }));
+      setSelectedFileName("");
     }
   }, [state]);
 
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.status === "error") {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      setSelectedFileName("");
       formRef.current
         ?.querySelector<HTMLElement>('[aria-invalid="true"]')
         ?.focus();
@@ -293,22 +300,42 @@ export function ProductForm({
               />
             </div>
           )}
-          <input
-            accept="image/jpeg,image/png,image/webp"
-            aria-describedby={fieldDescribedBy("image", {
-              hasHint: true,
-              hasError: Boolean(errors.image),
-            })}
-            aria-invalid={Boolean(errors.image) || undefined}
-            className={`block min-h-12 w-full cursor-pointer rounded-lg bg-blanco px-3 py-2 text-[16px] text-marron file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-md file:border file:border-marron-claro file:bg-beige file:px-3 file:py-1.5 file:text-[15px] file:font-semibold file:text-marron ${
+          <div
+            className={`relative flex flex-wrap items-center gap-3 rounded-lg bg-blanco p-2 text-[16px] text-marron ${
               errors.image
                 ? "border-2 border-marron"
                 : "border border-marron-claro"
             }`}
-            id="image"
-            name="image"
-            type="file"
-          />
+          >
+            <input
+              accept="image/jpeg,image/png,image/webp"
+              aria-describedby={fieldDescribedBy("image", {
+                hasHint: true,
+                hasError: Boolean(errors.image),
+              })}
+              aria-invalid={Boolean(errors.image) || undefined}
+              className="peer sr-only"
+              id="image"
+              name="image"
+              onChange={(event) =>
+                setSelectedFileName(event.target.files?.[0]?.name ?? "")
+              }
+              ref={fileInputRef}
+              type="file"
+            />
+            <label
+              className={buttonClassName(
+                "secondary",
+                "shrink-0 px-4 text-[15px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-[3px] peer-focus-visible:outline-marron",
+              )}
+              htmlFor="image"
+            >
+              {selectedFileName ? "Cambiar foto" : "Elegir foto"}
+            </label>
+            <span className="min-w-0 flex-1 text-[15px] text-marron-claro wrap-anywhere">
+              {selectedFileName || "Ningún archivo seleccionado"}
+            </span>
+          </div>
         </Field>
 
         <div className="flex flex-wrap items-center gap-3 pt-2">

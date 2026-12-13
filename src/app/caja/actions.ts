@@ -13,12 +13,13 @@ import {
   quoteCart,
   SaleConfirmationPendingError,
 } from "../../server/sales";
+import { readDemand } from "../../server/sales/order";
 import { CartCatalogError } from "../../server/sales/quote";
 
 export type QuoteData = Awaited<ReturnType<typeof quoteCart>>;
 
 export type QuoteActionResult =
-  | { ok: true; quote: QuoteData }
+  | { ok: true; quote: QuoteData; insufficientSupplies: string[] }
   | { ok: false; kind: "validation" | "catalog" | "error"; message: string };
 
 export type ClientPaymentInput = CloseSaleInput["payment"];
@@ -146,7 +147,11 @@ export async function quoteCartAction(
     const discount = z.number().optional().parse(rawDiscount);
     const reward = z.boolean().optional().parse(rawReward);
     const quote = await quoteCart(db, parsed, discount, reward);
-    return { ok: true, quote };
+    const demand = await readDemand(db, quote.lines);
+    const insufficientSupplies = demand
+      .filter(({ supply, units }) => BigInt(supply.stockQty) < units)
+      .map(({ supply }) => supply.name);
+    return { ok: true, quote, insufficientSupplies };
   } catch (error) {
     unstable_rethrow(error);
     if (error instanceof CartCatalogError) {

@@ -14,6 +14,43 @@ export function formatFolio(folio: number) {
   return String(folio).padStart(6, "0");
 }
 
+export function groupInvoiceExtras(
+  extras: readonly { name: string; qty: number; kind?: string }[],
+) {
+  const format = ({ name, qty }: { name: string; qty: number }) =>
+    qty > 1 ? `${qty} de ${name}` : name;
+  const groups = [
+    {
+      label: "Recipiente",
+      items: extras.filter(({ kind }) => kind === "CONE" || kind === "CUP"),
+    },
+    {
+      label: "Sabores",
+      items: extras.filter(({ kind }) => kind === "FLAVOR"),
+    },
+    {
+      label: "Toppings",
+      items: extras.filter(({ kind }) => kind === "TOPPING"),
+    },
+    {
+      label: "Opciones",
+      items: extras.filter(
+        ({ kind }) =>
+          kind !== "CONE" &&
+          kind !== "CUP" &&
+          kind !== "FLAVOR" &&
+          kind !== "TOPPING",
+      ),
+    },
+  ];
+  return groups
+    .filter(({ items }) => items.length > 0)
+    .map(({ label, items }) => ({
+      label,
+      text: items.map(format).join(", "),
+    }));
+}
+
 const shopHourFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: shopTimeZone,
   hour: "2-digit",

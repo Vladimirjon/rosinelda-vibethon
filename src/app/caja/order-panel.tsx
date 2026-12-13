@@ -27,6 +27,7 @@ export function OrderPanel({
   quoteReady,
   quoteLoading,
   quoteError,
+  insufficientSupplies = [],
   productNames,
   onIncrement,
   onDecrement,
@@ -45,6 +46,7 @@ export function OrderPanel({
   quoteReady: boolean;
   quoteLoading: boolean;
   quoteError: string | null;
+  insufficientSupplies?: readonly string[];
   productNames: ReadonlyMap<number, PosProduct>;
   onIncrement: (key: string) => void;
   onDecrement: (key: string) => void;
@@ -119,6 +121,23 @@ export function OrderPanel({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        {insufficientSupplies.length > 0 && (
+          <div
+            className="mb-4 flex items-start gap-2 rounded-lg border border-beige bg-amarillo p-3.5 text-[15px] text-marron"
+            role="alert"
+          >
+            <AlertCircle
+              aria-hidden="true"
+              className="mt-0.5 shrink-0"
+              size={18}
+            />
+            <p className="min-w-0 wrap-anywhere">
+              <strong>Stock insuficiente:</strong> faltan insumos para este
+              pedido ({insufficientSupplies.join(", ")}).
+            </p>
+          </div>
+        )}
+
         {quoteError && (
           <div
             className="mb-4 grid gap-2.5 rounded-lg bg-amarillo p-3.5 text-[15px] font-semibold text-marron"

@@ -1,12 +1,14 @@
-import { StaffPage } from "../../components/staff/staff-page";
-import { LoadingRegion, Skeleton } from "../../components/ui/skeleton";
+import { StaffPage } from "../../../components/staff/staff-page";
+import { LoadingRegion, Skeleton } from "../../../components/ui/skeleton";
+import { getCurrentUser } from "../../../server/auth";
 
 const filters = ["hoy", "ayer", "semana", "todas"];
 const rows = ["f1", "f2", "f3", "f4", "f5", "f6"];
 
-export default function InvoicesLoading() {
+export default async function InvoicesLoading() {
+  const user = await getCurrentUser();
   return (
-    <StaffPage path="/facturas">
+    <StaffPage path="/facturas" user={user ?? undefined}>
       <LoadingRegion className="staff-content grid gap-5">
         <div className="grid gap-3">
           <div className="staff-segments">
