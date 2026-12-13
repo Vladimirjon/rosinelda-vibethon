@@ -1132,3 +1132,16 @@ html:has(.public-site) {
     transform: none;
   }
 }
+
+/* Cinco sabores por fila en el teléfono sin partir "Guanábana". */
+@media (max-width: 30rem) {
+  .builder-flavors {
+    column-gap: 0;
+  }
+  .builder-flavors .pick {
+    font-size: 0.875rem;
+  }
+  .builder-flavors .pick-text {
+    overflow-wrap: normal;
+  }
+}
