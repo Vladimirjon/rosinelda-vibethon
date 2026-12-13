@@ -1,4 +1,3 @@
-import { Clock3 } from "lucide-react";
 import { parseHours } from "../../server/site/contact";
 
 function clock(minutes: number) {
@@ -10,23 +9,16 @@ export function OpenHours({ hours, now }: { hours: string; now: Date }) {
   if (!range) return <p>{hours}</p>;
 
   // Ibarra usa UTC-5 durante todo el año.
-  const hour = (now.getUTCHours() + 24 - 5) % 24;
-  const current = hour * 60 + now.getUTCMinutes();
-  const opening = clock(range.opens);
-  const status =
-    current < range.opens
-      ? `Cerrado ahora, abrimos a las ${opening}`
-      : current < range.closes
-        ? `Abierto ahora, hoy hasta las ${clock(range.closes)}`
-        : `Cerrado ahora, abrimos mañana a las ${opening}`;
-
+  const current =
+    ((now.getUTCHours() + 24 - 5) % 24) * 60 + now.getUTCMinutes();
+  const open = current >= range.opens && current < range.closes;
   return (
-    <div className="site-hours">
-      <Clock3 aria-hidden="true" size={24} />
-      <div>
-        <p className="site-hours-status">{status}</p>
-        <p>{hours}</p>
-      </div>
-    </div>
+    <p>
+      {hours}
+      <br />
+      {open
+        ? `Abierto ahora, hasta las ${clock(range.closes)}`
+        : `Cerrado ahora, abrimos ${current < range.opens ? "" : "mañana "}a las ${clock(range.opens)}`}
+    </p>
   );
 }

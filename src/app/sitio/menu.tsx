@@ -1,77 +1,200 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { formatUsd } from "../../server/money";
-import type { SiteProduct } from "../../server/site";
+import { IceCream, ScoopPhoto } from "./ice-cream";
+import { SiteVideo } from "./site-video";
 
-type MenuGroup = { name: string; items: SiteProduct[] };
+/** Cada plato muestra una foto, una bola, un cono armado o solo su nombre. */
+export type MenuDish = {
+  key: string;
+  name: string;
+  priceCents: number;
+  imageUrl?: string | null;
+  video?: string;
+  scoop?: string;
+  cone?: { flavor?: string };
+};
+export type MenuGroup = { name: string; dishes: MenuDish[] };
 
-function MenuItem({ item }: { item: SiteProduct }) {
+function Dish({ dish, lead }: { dish: MenuDish; lead: boolean }) {
+  const { name, priceCents, imageUrl, video, scoop, cone } = dish;
   return (
     <li
-      className={
-        item.imageUrl ? "menu-card site-reveal" : "menu-compact site-reveal"
-      }
+      className="dish"
+      data-kind={scoop ? "scoop" : cone ? "cone" : "photo"}
+      data-lead={lead && Boolean(imageUrl)}
     >
-      {item.imageUrl && (
-        <div className="menu-photo site-photo">
-          <Image
-            alt=""
-            fill
-            sizes="(min-width: 1040px) 350px, (min-width: 640px) 46vw, 92vw"
-            src={item.imageUrl}
-          />
+      {(scoop || cone || imageUrl) && (
+        <div className="dish-photo">
+          {scoop ? (
+            <ScoopPhoto name={scoop} />
+          ) : cone ? (
+            <IceCream
+              scoops={cone.flavor ? [{ key: 0, name: cone.flavor }] : []}
+            />
+          ) : (
+            imageUrl && (
+              <Image
+                alt=""
+                fill
+                sizes={lead ? "(min-width: 900px) 36rem, 80vw" : "20rem"}
+                src={imageUrl}
+              />
+            )
+          )}
+          {video && <SiteVideo src={`/sitio/${video}.mp4`} />}
         </div>
       )}
-      <div className="menu-card-text">
-        <span>{item.name}</span>
-        <span className="site-price">{formatUsd(item.priceCents)}</span>
-      </div>
+      <p className="line">
+        <span>{name}</span>
+        <span className="price">{formatUsd(priceCents)}</span>
+      </p>
     </li>
   );
 }
 
 export function SiteMenu({ groups }: { groups: MenuGroup[] }) {
+  const [selected, setSelected] = useState(0);
+  const [ends, setEnds] = useState({ start: true, end: false });
+  const tabs = useRef<HTMLDivElement>(null);
+  const board = useRef<HTMLDivElement>(null);
+
+  const shelf = () =>
+    board.current?.querySelector<HTMLElement>(
+      "[role=tabpanel]:not([hidden]) .shelf",
+    );
+
+  useEffect(() => {
+    const row =
+      board.current?.querySelectorAll<HTMLElement>(".shelf")[selected];
+    if (!row) return;
+    row.scrollTo({ left: 0, behavior: "instant" });
+    const read = () =>
+      setEnds({
+        start: row.scrollLeft < 8,
+        end: row.scrollLeft + row.clientWidth >= row.scrollWidth - 8,
+      });
+    read();
+    row.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
+    return () => {
+      row.removeEventListener("scroll", read);
+      window.removeEventListener("resize", read);
+    };
+  }, [selected]);
+
+  function move(direction: number) {
+    const row = shelf();
+    row?.scrollBy({
+      left: direction * row.clientWidth * 0.7,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
+
+  function choose(index: number) {
+    setSelected(index);
+    const row = tabs.current;
+    const tab = row?.querySelectorAll<HTMLElement>("[role=tab]")[index];
+    // Centra la pestaña sin mover la página.
+    if (row && tab)
+      row.scrollTo({
+        left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2,
+        behavior: "instant",
+      });
+    return tab;
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    const last = groups.length - 1;
+    const next = {
+      ArrowRight: selected === last ? 0 : selected + 1,
+      ArrowLeft: selected === 0 ? last : selected - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    choose(next)?.focus({ preventScroll: true });
+  }
+
   return (
-    <section aria-labelledby="carta" className="site-container site-section">
-      <h2 className="site-heading site-reveal" id="carta" tabIndex={-1}>
-        La carta
-      </h2>
-      {groups.length === 0 ? (
-        <p className="site-intro">Todavía no hay productos en la carta.</p>
-      ) : (
-        <nav aria-label="Categorías de la carta" className="site-categories">
-          {groups.map(({ name, items }) => (
-            <a
-              className="site-link"
-              href={`#categoria-${items[0].id}`}
-              key={name}
+    <section aria-labelledby="carta" className="site-menu">
+      <div className="site-wrap menu-head">
+        <h2 className="site-title" id="carta" tabIndex={-1}>
+          <span className="mark">La carta</span>
+        </h2>
+        {groups.length > 0 && (
+          <>
+            <div
+              aria-label="Categorías de la carta"
+              className="menu-tabs"
+              onKeyDown={onKeyDown}
+              ref={tabs}
+              role="tablist"
             >
-              {name}
-            </a>
-          ))}
-        </nav>
-      )}
-      {groups.map(({ name, items }) => {
-        const id = `categoria-${items[0].id}`;
-        return (
-          <section aria-labelledby={id} className="menu-group" key={name}>
-            <h3 className="menu-heading site-reveal" id={id} tabIndex={-1}>
-              {name}
-            </h3>
-            {[
-              items.filter(({ imageUrl }) => imageUrl),
-              items.filter(({ imageUrl }) => !imageUrl),
-            ]
-              .filter((group) => group.length > 0)
-              .map((group) => (
-                <ul className="menu-grid" key={group[0].id}>
-                  {group.map((item) => (
-                    <MenuItem item={item} key={item.id} />
-                  ))}
-                </ul>
+              {groups.map(({ name }, index) => (
+                <button
+                  aria-controls={`carta-panel-${index}`}
+                  aria-selected={index === selected}
+                  id={`carta-tab-${index}`}
+                  key={name}
+                  onClick={() => choose(index)}
+                  role="tab"
+                  tabIndex={index === selected ? 0 : -1}
+                  type="button"
+                >
+                  <span className="mark">{name}</span>
+                </button>
               ))}
-          </section>
-        );
-      })}
+            </div>
+            <div className="menu-arrows" hidden={ends.start && ends.end}>
+              <button
+                aria-label="Ver platos anteriores"
+                disabled={ends.start}
+                onClick={() => move(-1)}
+                type="button"
+              >
+                <ChevronLeft aria-hidden="true" strokeWidth={1.75} />
+              </button>
+              <button
+                aria-label="Ver más platos"
+                disabled={ends.end}
+                onClick={() => move(1)}
+                type="button"
+              >
+                <ChevronRight aria-hidden="true" strokeWidth={1.75} />
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+      {groups.length === 0 && (
+        <p className="site-wrap">Todavía no hay productos en la carta.</p>
+      )}
+      <div ref={board}>
+        {groups.map(({ name, dishes }, index) => (
+          <div
+            aria-labelledby={`carta-tab-${index}`}
+            hidden={index !== selected}
+            id={`carta-panel-${index}`}
+            key={name}
+            role="tabpanel"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: el patrón de pestañas pide un panel enfocable
+            tabIndex={0}
+          >
+            <ul className="shelf">
+              {dishes.map((dish, position) => (
+                <Dish dish={dish} key={dish.key} lead={position === 0} />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
