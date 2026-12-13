@@ -61,7 +61,8 @@ export function formatRestockLabel(
   minQty: number,
   unit: SupplyUnit,
 ) {
-  return `Reponer ${formatQtyUnit(restockQty(stockQty, minQty), unit)}`;
+  const missing = restockQty(stockQty, minQty);
+  return missing ? `Reponer ${formatQtyUnit(missing, unit)}` : "En el mínimo";
 }
 
 export function formatMovementDelta(deltaQty: number, unit: SupplyUnit) {

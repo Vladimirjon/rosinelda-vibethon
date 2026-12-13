@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { z } from "zod";
 import type { createDatabase } from "../db/client";
 import { products, settings } from "../db/schema";
@@ -17,30 +17,35 @@ const itemSchema = z.object({
   qty: z.int().min(1).max(MAX_QTY),
 });
 
-export const cartSchema = z
+const cartLines = z
   .array(
     itemSchema.extend({
       options: z.array(itemSchema).max(MAX_OPTIONS_PER_LINE).optional(),
     }),
   )
+  .max(MAX_LINES);
+
+function normalizeCart(lines: z.input<typeof cartLines>) {
+  return lines.map(({ productId, qty, options = [] }) => {
+    const quantities = new Map<number, number>();
+    for (const option of options) {
+      const units = (quantities.get(option.productId) ?? 0) + option.qty;
+      quantities.set(option.productId, itemSchema.shape.qty.parse(units));
+    }
+    return {
+      productId,
+      qty,
+      options: [...quantities]
+        .sort(([a], [b]) => a - b)
+        .map(([productId, qty]) => ({ productId, qty })),
+    };
+  });
+}
+
+export const rewardCartSchema = cartLines.transform(normalizeCart);
+export const cartSchema = cartLines
   .min(1, "El carrito está vacío.")
-  .max(MAX_LINES)
-  .transform((lines) =>
-    lines.map(({ productId, qty, options = [] }) => {
-      const quantities = new Map<number, number>();
-      for (const option of options) {
-        const units = (quantities.get(option.productId) ?? 0) + option.qty;
-        quantities.set(option.productId, itemSchema.shape.qty.parse(units));
-      }
-      return {
-        productId,
-        qty,
-        options: [...quantities]
-          .sort(([a], [b]) => a - b)
-          .map(([productId, qty]) => ({ productId, qty })),
-      };
-    }),
-  );
+  .transform(normalizeCart);
 
 export type CartLine = z.input<typeof cartSchema>[number];
 
@@ -107,6 +112,7 @@ export async function readQuote(
   db: Pick<SalesDb, "select">,
   lines: z.output<typeof cartSchema>,
   discountPercent = 0,
+  redeemReward = false,
 ) {
   const ids = [
     ...new Set(
@@ -121,7 +127,15 @@ export async function readQuote(
     .from(settings)
     .leftJoin(
       products,
-      and(inArray(products.id, ids), eq(products.active, true)),
+      and(
+        redeemReward
+          ? or(
+              inArray(products.id, ids),
+              eq(products.id, settings.rewardProductId),
+            )
+          : inArray(products.id, ids),
+        eq(products.active, true),
+      ),
     )
     .where(eq(settings.id, 1));
   const config = rows[0]?.config;
@@ -138,7 +152,7 @@ export async function readQuote(
     return product;
   }
 
-  const quotedLines = lines.map(({ productId, qty, options }) => {
+  const paidLines = lines.map(({ productId, qty, options }) => {
     const product = getProduct(productId);
     const selected = options.map(({ productId, qty }) => ({
       product: getProduct(productId),
@@ -167,6 +181,27 @@ export async function readQuote(
       })),
     };
   });
+  const reward = redeemReward
+    ? catalog.get(config.rewardProductId ?? 0)
+    : undefined;
+  if (redeemReward && reward?.kind !== "SIMPLE" && reward?.kind !== "FLAVOR") {
+    throw new CartCatalogError("El helado de premio no está disponible.");
+  }
+  const quotedLines = reward
+    ? [
+        ...paidLines,
+        {
+          productId: reward.id,
+          qty: 1,
+          name: reward.name,
+          unitPriceCents: reward.priceCents,
+          amountCents: reward.priceCents,
+          discountCents: reward.priceCents,
+          options: [],
+          isReward: true as const,
+        },
+      ]
+    : paidLines;
   const vatBps = config.vatBps;
   const totals = calculateTotals(
     quotedLines.map(({ amountCents, discountCents }) => ({
@@ -196,7 +231,9 @@ export async function quoteCart(
   db: SalesDb,
   lines: readonly CartLine[],
   discountPercent?: number,
+  redeemReward = false,
 ) {
   const percent = discountSchema.parse(discountPercent);
-  return (await readQuote(db, cartSchema.parse(lines), percent)).quote;
+  const cart = (redeemReward ? rewardCartSchema : cartSchema).parse(lines);
+  return (await readQuote(db, cart, percent, redeemReward)).quote;
 }

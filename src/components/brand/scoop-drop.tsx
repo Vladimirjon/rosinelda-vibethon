@@ -1,7 +1,7 @@
 // Vibe Pack: la bola que cae a la copa. Todo es CSS (globals.css); con
 // movimiento reducido la bola aparece quieta.
 const FLAVOR_COLORS: readonly [RegExp, string][] = [
-  [/mora/i, "var(--color-rojo)"],
+  [/mora/i, "var(--color-marron)"],
   [/naranjilla/i, "var(--color-amarillo)"],
   [/guan/i, "var(--color-blanco)"],
   [/tomate/i, "var(--color-marron-claro)"],

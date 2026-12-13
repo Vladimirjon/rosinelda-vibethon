@@ -19,7 +19,7 @@ export function KitchenQueue() {
   const request = useRef<AbortController | null>(null);
 
   const refresh = useCallback(async (replace = false) => {
-    if (document.hidden) return;
+    if (document.hidden || !navigator.onLine) return;
     if (replace) request.current?.abort();
     else if (request.current) return;
 

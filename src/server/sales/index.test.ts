@@ -7,6 +7,7 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ZodError } from "zod";
 import * as schema from "../db/schema";
+import { readTicket } from "../invoices";
 import {
   type CartLine,
   type CloseSaleInput,
@@ -17,6 +18,7 @@ import {
 } from ".";
 import { type AttemptOptions, attemptSale, closeSchema } from "./close";
 import { advanceKitchenOrder, listKitchenOrders } from "./kitchen";
+import { customerBalances, REWARD_POINTS } from "./points";
 
 const {
   categories,
@@ -198,7 +200,7 @@ test("aprueba, congela el catálogo y calcula IVA de 7, 1 y 8", async () => {
       vatCents: 1,
       totalCents: 8,
       vatBps: 1500,
-      pointsDelta: 0,
+      pointsDelta: 1,
       buyerName: "Cliente de prueba",
       buyerDemoDocument: "FICTICIO",
     }),
@@ -1160,6 +1162,104 @@ test("cocina ignora facturas anuladas y pedidos sin factura", async () => {
       .from(orders)
       .where(eq(orders.id, input.orderId)),
   ).resolves.toEqual([{ state: "READY" }]);
+});
+
+test("el ticket público conserva el detalle y muestra la anulación sin identificar al cliente", async () => {
+  await addAdmin();
+  await closeSale(db, { ...(await request(builder)), customerId: 1 });
+  const [invoice] = await db.select().from(invoices);
+
+  await expect(readTicket(randomUUID(), db)).resolves.toBeUndefined();
+  const ticket = await readTicket(invoice.qrToken, db);
+  expect(ticket).toEqual({
+    number: invoice.number,
+    issuedAt: invoice.issuedAt,
+    totalCents: invoice.totalCents,
+    voidAt: null,
+    lines: [
+      expect.objectContaining({
+        name: "Helado armado",
+        qty: 2,
+        extras: expect.arrayContaining([
+          expect.objectContaining({ name: "Mora", qty: 2 }),
+        ]),
+      }),
+    ],
+  });
+  await voidInvoice(db, {
+    adminId: 3,
+    folio: invoice.number,
+    reason: "Pedido equivocado",
+  });
+  await expect(readTicket(invoice.qrToken, db)).resolves.toEqual({
+    ...ticket,
+    voidAt: expect.any(Date),
+  });
+});
+
+test("solo un canje concurrente consume los diez puntos y la anulación revierte el saldo", async () => {
+  await addAdmin();
+  await db.update(settings).set({ rewardProductId: 4 });
+  for (let purchase = 0; purchase < REWARD_POINTS; purchase++) {
+    await expect(
+      closeSale(db, { ...(await request()), customerId: 1 }),
+    ).resolves.toMatchObject({ status: "approved" });
+  }
+
+  async function points() {
+    return (await customerBalances(observer, 1))[0].points;
+  }
+  expect(await points()).toBe(10);
+  const quote = await quoteCart(db, [], 0, true);
+  const redeem: CloseSaleInput = {
+    ...(await request()),
+    customerId: 1,
+    lines: [],
+    redeemReward: true,
+    quoteHash: quote.quoteHash,
+    payment: { method: "REWARD" },
+  };
+  const other: CloseSaleInput = {
+    ...redeem,
+    cashierId: 2,
+    orderId: randomUUID(),
+    attemptId: randomUUID(),
+  };
+  const results = await Promise.all([
+    closeSale(db, redeem),
+    closeSale(observer, other),
+  ]);
+  expect(results).toEqual(
+    expect.arrayContaining([
+      { status: "approved", folio: 11, totalCents: 0, changeCents: 0 },
+      { status: "conflict", reason: "insufficient_points" },
+    ]),
+  );
+  expect(await points()).toBe(0);
+  const saved = await snapshot();
+  expect(
+    saved.payments.filter(({ method }) => method === "REWARD"),
+  ).toHaveLength(1);
+  expect(saved.items.filter(({ isReward }) => isReward)).toMatchObject([
+    { productId: 4, qty: 1, discountCents: 100 },
+  ]);
+  expect(saved.stock.map(({ stockQty }) => stockQty)).toEqual([10, 7]);
+  const winner = results[0].status === "approved" ? redeem : other;
+  await expect(closeSale(db, winner)).resolves.toMatchObject({
+    status: "approved",
+    folio: 11,
+  });
+  expect(await snapshot()).toEqual(saved);
+
+  const annul = { adminId: 3, reason: "Pedido equivocado" };
+  await voidInvoice(db, { ...annul, folio: 1 });
+  expect(await points()).toBe(-1);
+  await voidInvoice(db, { ...annul, folio: 11 });
+  await voidInvoice(db, { ...annul, folio: 11 });
+  expect(await points()).toBe(9);
+  expect((await snapshot()).stock.map(({ stockQty }) => stockQty)).toEqual([
+    11, 11,
+  ]);
 });
 
 test("anular devuelve lo que salió, una sola vez, y no reutiliza el folio", async () => {

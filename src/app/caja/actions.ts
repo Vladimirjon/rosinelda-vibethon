@@ -29,6 +29,7 @@ export type ClientCloseSaleInput = {
   attemptId: string;
   lines: CartLine[];
   discountPercent?: number;
+  redeemReward?: boolean;
   customerId?: number;
   quoteHash: string;
   payment: ClientPaymentInput;
@@ -70,6 +71,7 @@ const closeInputSchema = z.object({
   attemptId: z.string(),
   lines: linesInputSchema,
   discountPercent: z.number().optional(),
+  redeemReward: z.boolean().optional(),
   customerId: z.number().optional(),
   quoteHash: z.string(),
   payment: z.discriminatedUnion("method", [
@@ -79,6 +81,7 @@ const closeInputSchema = z.object({
       testCard: z.enum(["APPROVE", "REJECT"]),
     }),
     z.object({ method: z.literal("TRANSFER"), reference: z.string() }),
+    z.object({ method: z.literal("REWARD") }),
   ]),
 });
 
@@ -113,10 +116,15 @@ function formatCloseValidationError(error: z.ZodError): {
     };
   }
 
+  if (path[0] === "payment" && issue?.code === "custom") {
+    return { message: issue.message };
+  }
+
   if (path[0] === "lines") {
     return {
       message:
-        issue.code === "too_small" && path.length === 1
+        path.length === 1 &&
+        (issue.code === "too_small" || issue.code === "custom")
           ? "El carrito está vacío."
           : "Revisa los productos y cantidades del pedido.",
     };
@@ -128,6 +136,7 @@ function formatCloseValidationError(error: z.ZodError): {
 export async function quoteCartAction(
   rawLines: unknown,
   rawDiscount?: unknown,
+  rawReward?: unknown,
 ): Promise<QuoteActionResult> {
   await requireUser();
 
@@ -135,7 +144,8 @@ export async function quoteCartAction(
     const parsed = linesInputSchema.parse(rawLines);
     const db = await getDatabase();
     const discount = z.number().optional().parse(rawDiscount);
-    const quote = await quoteCart(db, parsed, discount);
+    const reward = z.boolean().optional().parse(rawReward);
+    const quote = await quoteCart(db, parsed, discount, reward);
     return { ok: true, quote };
   } catch (error) {
     unstable_rethrow(error);
@@ -191,6 +201,7 @@ export async function closeSaleAction(
     attemptId: parsed.attemptId,
     lines: parsed.lines,
     discountPercent: parsed.discountPercent,
+    redeemReward: parsed.redeemReward,
     customerId: parsed.customerId,
     quoteHash: parsed.quoteHash,
     payment: parsed.payment,
@@ -208,7 +219,8 @@ export async function closeSaleAction(
       revalidatePath("/admin/inventario");
     } else if (
       result.status === "conflict" &&
-      result.reason === "price_changed"
+      (result.reason === "price_changed" ||
+        result.reason === "insufficient_points")
     ) {
       revalidatePath("/caja");
     }

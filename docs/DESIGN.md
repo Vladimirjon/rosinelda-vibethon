@@ -41,7 +41,9 @@ Young Serif para títulos y precios, Source Sans 3 para lo demás. Alojadas en e
 
 Curva de salida suave, solo `transform`, `opacity` y `clip-path`. Con movimiento reducido no hay desplazamientos ni escalas. Nada se anima al usar el teclado ni al filtrar listas.
 
-Vibe Pack: la bola que cae a la copa o al cono, en el armador del sitio, en el de la caja y en el pedido al agregar un producto.\n\nSe usan además: entrada de la portada una sola vez, aparición al bajar (si el navegador no la soporta, el contenido se ve normal), zoom de foto con cursor, presión en botones y productos, total que "salta" al cambiar, marca de venta aprobada, sacudida en pago o ingreso rechazado, avisos que entran y salen, menús que crecen desde su botón, esqueletos de carga.
+Vibe Pack: la bola que cae a la copa o al cono, en el armador del sitio, en el de la caja y en el pedido al agregar un producto.
+
+Se usan además: entrada de la portada una sola vez, aparición al bajar (si el navegador no la soporta, el contenido se ve normal), zoom de foto con cursor, presión en botones y productos, total que "salta" al cambiar, marca de venta aprobada, sacudida en pago o ingreso rechazado, avisos que entran y salen, menús que crecen desde su botón, esqueletos de carga.
 
 Descartadas de la lista del #49, y por qué:
 

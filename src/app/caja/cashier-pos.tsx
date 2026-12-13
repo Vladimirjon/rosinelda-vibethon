@@ -2,6 +2,7 @@
 
 import { Search, ShoppingBasket, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ScoopDrop } from "../../components/brand/scoop-drop";
 import { OfflineNotice } from "../../components/offline-notice";
 import type { StaffRole } from "../../components/staff/nav";
 import { StaffPage } from "../../components/staff/staff-page";
@@ -26,10 +27,12 @@ import {
 import { OrderPanel } from "./order-panel";
 import { PaymentDialog } from "./payment-dialog";
 import { ProductTile } from "./product-tile";
-import type { PosProduct, PosSettings } from "./types";
+import type { PosCustomer, PosProduct, PosReward, PosSettings } from "./types";
 
 export function CashierPos({
   customers,
+  flavorOfDay,
+  reward,
   role,
   greeting,
   today,
@@ -39,7 +42,9 @@ export function CashierPos({
   toppings,
   settings,
 }: {
-  customers: readonly { id: number; name: string }[];
+  customers: readonly PosCustomer[];
+  flavorOfDay?: string;
+  reward?: PosReward;
   role: StaffRole;
   sellableProducts: readonly PosProduct[];
   containers: readonly PosProduct[];
@@ -200,6 +205,13 @@ export function CashierPos({
   }, [cart.entries.length]);
 
   const unitCount = countCartUnits(cart.entries);
+  // La bola cae solo cuando se agrega, no al quitar.
+  const previousUnits = useRef(unitCount);
+  const [dropKey, setDropKey] = useState(0);
+  useEffect(() => {
+    if (unitCount > previousUnits.current) setDropKey((key) => key + 1);
+    previousUnits.current = unitCount;
+  }, [unitCount]);
   const quoteReady = quoteOrderId === cart.orderId;
 
   useEffect(() => {
@@ -351,6 +363,18 @@ export function CashierPos({
               </p>
             </div>
           )}
+          {flavorOfDay && (
+            <p className="border-b border-beige pb-3 text-base wrap-anywhere">
+              <strong>Helado del día:</strong> {flavorOfDay}
+            </p>
+          )}
+          {reward && cart.entries.length === 0 && (
+            <div>
+              <Button onClick={() => setPaymentOpen(true)} variant="secondary">
+                Canjear puntos
+              </Button>
+            </div>
+          )}
           {favorites.length > 0 && (
             <section aria-labelledby="favorites-heading" className="grid gap-2">
               <h2 className="font-serif text-xl" id="favorites-heading">
@@ -444,6 +468,7 @@ export function CashierPos({
         className="hidden border-l border-beige bg-blanco lg:sticky lg:top-(--staff-header-height) lg:flex lg:h-[calc(100dvh-var(--staff-header-height))] lg:flex-col"
       >
         <OrderPanel
+          dropKey={dropKey}
           entries={cart.entries}
           onCharge={handleOpenPayment}
           paymentOpen={paymentOpen}
@@ -464,6 +489,10 @@ export function CashierPos({
 
       {cart.entries.length > 0 && !mobileOrderOpen && !paymentOpen && (
         <div className="fixed right-0 bottom-[calc(64px+env(safe-area-inset-bottom))] left-0 z-10 flex items-center justify-between gap-2 border-t border-beige bg-blanco px-3 py-2 md:bottom-0 md:left-(--staff-sidebar-width) md:px-6 lg:hidden">
+          <ScoopDrop
+            scoops={[{ id: String(dropKey), color: "var(--color-amarillo)" }]}
+            size={28}
+          />
           <div className="hidden min-w-0 sm:block">
             <p className="text-sm text-marron-claro tabular-nums">
               {unitCount} {unitCount === 1 ? "producto" : "productos"}
@@ -516,6 +545,7 @@ export function CashierPos({
         {mobileOrderOpen && <OfflineNotice />}
         {mobileOrderOpen && (
           <OrderPanel
+            dropKey={dropKey}
             entries={cart.entries}
             onCharge={handleOpenPayment}
             discount={discount}
@@ -558,6 +588,7 @@ export function CashierPos({
         open={paymentOpen}
         orderId={cart.orderId}
         quote={quoteReady ? quote : null}
+        reward={reward}
       />
     </div>
   );

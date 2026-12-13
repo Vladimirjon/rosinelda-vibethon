@@ -173,11 +173,35 @@ export async function readInvoice(folio: number) {
     .where(eq(invoices.number, folio));
   if (!row) return;
 
+  return { ...row, lines: await readInvoiceLines(db, row.invoice.orderId) };
+}
+
+export async function readTicket(token: string, database?: Database) {
+  // Un token es un UUID: lo demás ni llega a la base.
+  if (!token || token.length > 36) return;
+  const db = database ?? (await getDatabase());
+  const [ticket] = await db
+    .select({
+      orderId: invoices.orderId,
+      number: invoices.number,
+      issuedAt: invoices.issuedAt,
+      totalCents: invoices.totalCents,
+      voidAt: invoices.voidAt,
+    })
+    .from(invoices)
+    .where(eq(invoices.qrToken, token));
+  if (!ticket) return;
+
+  const { orderId, ...publicFields } = ticket;
+  return { ...publicFields, lines: await readInvoiceLines(db, orderId) };
+}
+
+async function readInvoiceLines(db: Database, orderId: string) {
   const [items, options] = await Promise.all([
     db
       .select()
       .from(orderItems)
-      .where(eq(orderItems.orderId, row.invoice.orderId))
+      .where(eq(orderItems.orderId, orderId))
       .orderBy(orderItems.id),
     db
       .select({
@@ -189,10 +213,10 @@ export async function readInvoice(folio: number) {
       })
       .from(orderItemOptions)
       .innerJoin(orderItems, eq(orderItems.id, orderItemOptions.orderItemId))
-      .where(eq(orderItems.orderId, row.invoice.orderId)),
+      .where(eq(orderItems.orderId, orderId)),
   ]);
 
-  const lines = items.map((item) => {
+  return items.map((item) => {
     const extras = options.filter((option) => option.orderItemId === item.id);
     const unitCents = extras.reduce(
       (sum, extra) => sum + (extra.priceCents ?? 0) * extra.qty,
@@ -211,5 +235,4 @@ export async function readInvoice(folio: number) {
       })),
     };
   });
-  return { ...row, lines };
 }
