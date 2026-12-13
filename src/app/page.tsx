@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import { BrandLogo } from "../components/brand/logo";
 import { SkipLink } from "../components/skip-link";
 import { formatUsd } from "../server/money";
 import { readSite, type SiteProduct } from "../server/site";
@@ -165,6 +166,15 @@ async function Favorites({
       <ul className="favorite-list">
         {flavors.map(({ id, name }, index) => (
           <li className="favorite-card site-reveal" key={id}>
+            {cone.imageUrl && (
+              <Image
+                alt=""
+                className="favorite-photo"
+                height={112}
+                src={cone.imageUrl}
+                width={112}
+              />
+            )}
             <h3>{name}</h3>
             <p className="site-price">
               {prices[index] === null
@@ -280,7 +290,7 @@ export default async function Home() {
             className="site-logo"
             href="/"
           >
-            <span aria-hidden="true" className="site-logo-mark" />
+            <BrandLogo className="h-[68px] w-auto" />
           </Link>
           <nav aria-label="Sitio público" className="site-nav">
             <a className="site-link" href="#carta">

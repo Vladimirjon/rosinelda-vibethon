@@ -1,5 +1,5 @@
 .public-site {
-  --site-header-height: 64px;
+  --site-header-height: 76px;
   --site-category-height: 64px;
   --site-surface: color-mix(
     in srgb,
@@ -78,24 +78,6 @@
   flex: none;
 }
 
-.site-logo-mark {
-  width: 6.25rem;
-  height: 48px;
-  background: var(--color-marron);
-  /* Recupera el nombre del logo y recorta la ilustración y el lema. */
-  mask: url("/brand/logo-rosinelda-color.svg") center top / 100% auto no-repeat;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 100%,
-    64% 100%,
-    64% 58%,
-    36% 58%,
-    36% 100%,
-    0 100%
-  );
-}
-
 .site-nav .site-link {
   padding-inline: clamp(0.25rem, 1vw, 0.75rem);
 }
@@ -154,13 +136,14 @@
 }
 
 .hero-copy::before {
-  inset: 0 0 1.625rem 0;
+  inset: 0;
   background: var(--color-blanco);
 }
 
 .hero-copy::after {
+  display: none;
   right: 0;
-  bottom: 1.625rem;
+  bottom: 0;
   width: 13%;
   aspect-ratio: 1;
   border-top: 1px solid var(--color-beige);
@@ -273,6 +256,15 @@
   border: 1px solid var(--color-marron);
 }
 
+.favorite-photo {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 7rem;
+  height: 7rem;
+  object-fit: cover;
+}
+
 .promo-list h3,
 .favorite-card h3,
 .builder-summary h3 {
@@ -376,7 +368,7 @@
 
 .menu-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(0.625rem, 1.8vw, 1.125rem);
 }
 
@@ -401,8 +393,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.375rem 0.75rem;
-  padding: 0.75rem;
-  font-size: 1.25rem;
+  padding: 0.625rem;
+  font-size: 1rem;
   font-weight: 650;
   line-height: 1.2;
 }
@@ -670,8 +662,9 @@
     display: inline-flex;
   }
 
-  .menu-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .menu-card-text {
+    padding: 0.75rem;
+    font-size: 1.25rem;
   }
 
   .builder-containers {
@@ -680,6 +673,10 @@
 }
 
 @media (min-width: 800px) {
+  .hero-copy::after {
+    display: block;
+  }
+
   .hero-layout:has(.hero-art) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
   }
