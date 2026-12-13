@@ -234,8 +234,7 @@
 
 .promo-layout,
 .favorite-layout,
-.story-layout,
-.contact-layout {
+.story-layout {
   display: grid;
   gap: clamp(1.25rem, 4vw, 3rem);
 }
@@ -630,7 +629,8 @@
   line-height: 1.3;
 }
 
-.contact-copy > .site-text-link,
+.visit-place .site-text-link,
+.visit-hours .site-text-link,
 .favorite-layout .site-text-link {
   padding-inline: 0;
 }
@@ -644,11 +644,45 @@
   margin-block-start: 0.75rem;
 }
 
-.contact-map {
-  width: 100%;
-  min-height: clamp(17rem, 32vw, 24rem);
-  border: 1px solid var(--color-beige);
+.visit-grid {
+  display: grid;
+  gap: 0.875rem;
+  margin-block-start: 1.25rem;
+}
+
+.visit-photo {
+  position: relative;
+  min-height: clamp(15rem, 52vw, 24rem);
+  overflow: clip;
+  border: 0.375rem solid var(--color-blanco);
+}
+
+.visit-photo img {
+  object-fit: cover;
+}
+
+.visit-place,
+.visit-hours {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.visit-place {
   background: var(--color-blanco);
+}
+
+.visit-hours {
+  background: var(--color-amarillo);
+}
+
+.visit-address {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
 .site-footer {
@@ -687,9 +721,16 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
   }
 
-  .builder-layout,
-  .contact-layout {
+  .builder-layout {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+
+  .visit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .visit-photo {
+    grid-row: span 2;
   }
 
   .builder-summary {

@@ -18,7 +18,6 @@ import "./sitio/site.css";
 // Coordenadas de la ficha de Google Maps, 12 de diciembre de 2026.
 const coordinates = "0.342831,-78.1209187";
 const directions = `https://www.google.com/maps/dir/?api=1&destination=${coordinates}`;
-const mapUrl = `https://www.google.com/maps?q=${coordinates}&z=17&hl=es&output=embed`;
 const reviews =
   "https://www.google.com/maps/search/?api=1&query=Rosinelda+Ibarra";
 
@@ -188,43 +187,59 @@ async function Favorites({
   );
 }
 
-function Contact({ contact }: { contact: ReturnType<typeof parseContact> }) {
+function Contact({
+  contact,
+  photo,
+}: {
+  contact: ReturnType<typeof parseContact>;
+  photo?: string;
+}) {
   return (
     <footer className="site-contact">
-      <div className="site-container site-section contact-layout">
-        <div className="contact-copy site-reveal">
-          <h2 className="site-heading" id="contacto" tabIndex={-1}>
-            Visítanos
-          </h2>
-          {contact.address && <p className="site-intro">{contact.address}</p>}
-          {contact.hours && (
-            <OpenHours hours={contact.hours} now={new Date()} />
+      <div className="site-container site-section">
+        <h2 className="site-heading site-reveal" id="contacto" tabIndex={-1}>
+          Visítanos
+        </h2>
+        <div className="visit-grid">
+          {photo && (
+            <div className="visit-photo site-reveal site-photo">
+              <Image
+                alt=""
+                fill
+                sizes="(min-width: 800px) 560px, 92vw"
+                src={photo}
+              />
+            </div>
           )}
-          {contact.phone && (
-            <a
-              className="site-link site-text-link"
-              href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
-            >
-              <Phone aria-hidden="true" size={18} /> {contact.phone}
-            </a>
-          )}
-          {contact.note && <p className="site-note">{contact.note}</p>}
-          <div className="contact-links">
-            <a className="accent-button" href={directions}>
-              <MapPin aria-hidden="true" size={18} /> Cómo llegar
-            </a>
-            <a className="site-link site-text-link" href={reviews}>
-              Ver reseñas en Google{" "}
-              <ArrowUpRight aria-hidden="true" size={18} />
-            </a>
+          <div className="visit-place site-reveal">
+            {contact.address && (
+              <p className="visit-address">{contact.address}</p>
+            )}
+            <div className="contact-links">
+              <a className="accent-button" href={directions}>
+                <MapPin aria-hidden="true" size={18} /> Cómo llegar
+              </a>
+              <a className="site-link site-text-link" href={reviews}>
+                Ver reseñas en Google{" "}
+                <ArrowUpRight aria-hidden="true" size={18} />
+              </a>
+            </div>
+          </div>
+          <div className="visit-hours site-reveal">
+            {contact.hours && (
+              <OpenHours hours={contact.hours} now={new Date()} />
+            )}
+            {contact.phone && (
+              <a
+                className="site-link site-text-link"
+                href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
+              >
+                <Phone aria-hidden="true" size={18} /> {contact.phone}
+              </a>
+            )}
+            {contact.note && <p className="site-note">{contact.note}</p>}
           </div>
         </div>
-        <iframe
-          className="contact-map site-reveal"
-          loading="lazy"
-          src={mapUrl}
-          title="Ubicación de La Rosinelda en Google Maps"
-        />
       </div>
       <div className="site-container site-footer">
         <Link className="site-link" href="/ingresar">
@@ -379,7 +394,15 @@ export default async function Home() {
           </section>
         )}
       </main>
-      <Contact contact={contact} />
+      <Contact
+        contact={contact}
+        photo={
+          (
+            photos.find(({ name }) => name === "Copa amor") ??
+            photos.find(({ name }) => !heroItems.some((i) => i.name === name))
+          )?.imageUrl ?? undefined
+        }
+      />
     </div>
   );
 }

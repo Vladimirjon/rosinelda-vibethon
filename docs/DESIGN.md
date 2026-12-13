@@ -32,7 +32,7 @@ Young Serif para títulos y precios, Source Sans 3 para lo demás. Alojadas en e
 
 ## Composición
 
-- Portada: cabecera fija, fotos reales enmarcadas con rectángulos de marca, promociones enseguida, lo más pedido, carta por categorías (2 columnas en el teléfono, 3 en computador), armador de helado, historia y visita con mapa.
+- Portada: cabecera fija, fotos reales enmarcadas con rectángulos de marca, promociones enseguida, lo más pedido, carta por categorías (2 columnas en el teléfono, 3 en computador), armador de helado, historia y visita con foto, dirección, horario y enlace para llegar (sin mapa incrustado: las bases no permiten APIs externas).
 - Caja: saludo con las ventas del día, lo más pedido, categorías como control segmentado, precio grande bajo el nombre, pedido siempre a la vista en computador.
 - Factura: comprobante de unos 640 px, con las acciones fuera de la hoja.
 - Productos sin foto propia: recorte del material del local (el agua, una foto de uso libre de Unsplash). Una foto subida en Administración tiene prioridad.
