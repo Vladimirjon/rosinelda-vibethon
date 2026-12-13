@@ -408,6 +408,12 @@ test("devuelve conflictos, stock insuficiente, confirmación pendiente y errores
   // Stock insuficiente tras recotizar.
   const requoted = await quoteCartAction(lines);
   if (!requoted.ok) throw new Error("Recotización fallida");
+  expect(requoted.insufficientSupplies).toEqual([]);
+  const overStock = await quoteCartAction([{ productId: aguaId, qty: 21 }]);
+  expect(overStock.ok).toBe(true);
+  if (overStock.ok) {
+    expect(overStock.insufficientSupplies).toEqual(["Envases"]);
+  }
   await db.update(supplies).set({ stockQty: 0 });
   const noStock = await closeSaleAction({
     orderId: randomUUID(),

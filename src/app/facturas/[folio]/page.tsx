@@ -10,7 +10,11 @@ import { requireUser } from "../../../server/auth";
 import { getDatabase } from "../../../server/db/client";
 import { settings } from "../../../server/db/schema";
 import { paymentLabels, readInvoice } from "../../../server/invoices";
-import { formatFolio, formatIssuedAt } from "../../../server/invoices/format";
+import {
+  formatFolio,
+  formatIssuedAt,
+  groupInvoiceExtras,
+} from "../../../server/invoices/format";
 import { formatUsd } from "../../../server/money";
 import { parseContact } from "../../../server/site/contact";
 import { PrintButton } from "./print-button";
@@ -154,13 +158,16 @@ export default async function InvoicePage({
                   <td>
                     <span className="font-semibold">{line.name}</span>
                     {line.extras.length > 0 && (
-                      <p className="text-sm leading-snug">
-                        {line.extras
-                          .map(({ name, qty }) =>
-                            qty > 1 ? `${qty} de ${name}` : name,
-                          )
-                          .join(", ")}
-                      </p>
+                      <dl className="mt-0.5 grid gap-0.5 text-sm leading-snug">
+                        {groupInvoiceExtras(line.extras).map(
+                          ({ label, text }) => (
+                            <div className="flex flex-wrap gap-x-1" key={label}>
+                              <dt className="text-marron-claro">{label}:</dt>
+                              <dd>{text}</dd>
+                            </div>
+                          ),
+                        )}
+                      </dl>
                     )}
                   </td>
                   <td>{formatUsd(line.unitCents)}</td>

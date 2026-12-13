@@ -259,16 +259,21 @@ export function CatalogList({
                           {formatUsd(item.priceCents)}
                         </p>
 
-                        <div className="col-span-3 flex flex-wrap items-center justify-between gap-2 md:contents">
-                          <p
-                            className={`text-[15px] md:order-3 ${
-                              item.active
-                                ? "text-marron"
-                                : "font-semibold text-marron-claro"
-                            }`}
-                          >
-                            {item.active ? "Activo" : "Inactivo"}
-                          </p>
+                        <div
+                          className={`col-span-3 flex flex-wrap items-center gap-2 md:contents ${
+                            item.active ? "justify-end" : "justify-between"
+                          }`}
+                        >
+                          {item.active ? (
+                            <span
+                              aria-hidden="true"
+                              className="hidden md:order-3 md:block"
+                            />
+                          ) : (
+                            <p className="text-[15px] font-semibold text-marron-claro md:order-3">
+                              Inactivo
+                            </p>
+                          )}
 
                           <div className="flex items-center gap-1 md:order-5 md:gap-2">
                             <Link

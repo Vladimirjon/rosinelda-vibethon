@@ -1,12 +1,14 @@
 import { StaffPage } from "../../components/staff/staff-page";
 import { LoadingRegion, Skeleton } from "../../components/ui/skeleton";
+import { getCurrentUser } from "../../server/auth";
 
 const categoryTabs = ["todas", "copas", "conos", "bebidas", "postres"];
 const tiles = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"];
 
-export default function CashierLoading() {
+export default async function CashierLoading() {
+  const user = await getCurrentUser();
   return (
-    <StaffPage path="/caja">
+    <StaffPage path="/caja" user={user ?? undefined}>
       <LoadingRegion className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,28%)]">
         <section className="min-w-0 px-4 pt-4 pb-24 md:px-6 lg:pb-8">
           <div className="grid gap-4">

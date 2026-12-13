@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BrandLogo } from "../../../components/brand/logo";
 import { readTicket } from "../../../server/invoices";
-import { formatFolio, formatIssuedAt } from "../../../server/invoices/format";
+import {
+  formatFolio,
+  formatIssuedAt,
+  groupInvoiceExtras,
+} from "../../../server/invoices/format";
 import { formatUsd } from "../../../server/money";
 
 export const metadata: Metadata = {
@@ -38,11 +42,14 @@ export default async function TicketPage({
               {qty} × {name}
             </p>
             {extras.length > 0 && (
-              <p className="text-sm text-marron-claro">
-                {extras
-                  .map((extra) => `${extra.qty} × ${extra.name}`)
-                  .join(", ")}
-              </p>
+              <dl className="mt-1 grid gap-0.5 text-sm leading-snug">
+                {groupInvoiceExtras(extras).map(({ label, text }) => (
+                  <div className="flex flex-wrap gap-x-1" key={label}>
+                    <dt className="text-marron-claro">{label}:</dt>
+                    <dd>{text}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
           </li>
         ))}

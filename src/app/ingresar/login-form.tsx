@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { login } from "./actions";
 
 const fieldClassName =
@@ -8,6 +8,7 @@ const fieldClassName =
 
 export function LoginForm() {
   const [error, action, pending] = useActionState(login, "");
+  const [username, setUsername] = useState("");
 
   return (
     <form action={action} className="grid gap-4 text-[17px]">
@@ -20,7 +21,9 @@ export function LoginForm() {
           id="username"
           maxLength={128}
           name="username"
+          onChange={(event) => setUsername(event.target.value)}
           required
+          value={username}
         />
       </label>
       <label className="grid gap-1" htmlFor="password">

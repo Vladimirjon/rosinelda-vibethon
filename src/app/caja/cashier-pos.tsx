@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, ShoppingBasket, X } from "lucide-react";
+import { AlertCircle, Search, ShoppingBasket, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScoopDrop } from "../../components/brand/scoop-drop";
 import { OfflineNotice } from "../../components/offline-notice";
@@ -86,6 +86,9 @@ export function CashierPos({
   const [quoteOrderId, setQuoteOrderId] = useState<string | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [insufficientSupplies, setInsufficientSupplies] = useState<string[]>(
+    [],
+  );
   const [announcement, setAnnouncement] = useState("");
   const [hasInteracted, setHasInteracted] = useState(false);
 
@@ -155,6 +158,7 @@ export function CashierPos({
         setQuoteOrderId(targetCart.orderId);
         setQuoteLoading(false);
         setQuoteError(null);
+        setInsufficientSupplies([]);
         return null;
       }
 
@@ -172,16 +176,19 @@ export function CashierPos({
         if (result.ok) {
           setQuote(result.quote);
           setQuoteOrderId(targetCart.orderId);
+          setInsufficientSupplies(result.insufficientSupplies);
           return result.quote;
         }
         setQuote(null);
         setQuoteOrderId(null);
+        setInsufficientSupplies([]);
         setQuoteError(result.message);
         return null;
       } catch {
         if (quoteSeqRef.current !== seq) return null;
         setQuote(null);
         setQuoteOrderId(null);
+        setInsufficientSupplies([]);
         setQuoteError(
           "No se pudo calcular el total. Revisa la conexión e intenta de nuevo.",
         );
@@ -221,8 +228,12 @@ export function CashierPos({
       return;
     }
     if (quote && quoteReady && !quoteLoading) {
+      const stockNote =
+        insufficientSupplies.length > 0
+          ? ` Stock insuficiente de ${insufficientSupplies.join(", ")}.`
+          : "";
       setAnnouncement(
-        `Total actualizado: ${formatUsd(quote.totalCents)}, ${unitCount} ${unitCount === 1 ? "producto" : "productos"}.`,
+        `Total actualizado: ${formatUsd(quote.totalCents)}, ${unitCount} ${unitCount === 1 ? "producto" : "productos"}.${stockNote}`,
       );
     }
   }, [
@@ -232,6 +243,7 @@ export function CashierPos({
     quoteReady,
     quoteLoading,
     unitCount,
+    insufficientSupplies,
   ]);
 
   function handleSelectProduct(product: PosProduct) {
@@ -470,6 +482,7 @@ export function CashierPos({
         <OrderPanel
           dropKey={dropKey}
           entries={cart.entries}
+          insufficientSupplies={quoteReady ? insufficientSupplies : []}
           onCharge={handleOpenPayment}
           paymentOpen={paymentOpen}
           discount={discount}
@@ -488,48 +501,65 @@ export function CashierPos({
       </aside>
 
       {cart.entries.length > 0 && !mobileOrderOpen && !paymentOpen && (
-        <div className="fixed right-0 bottom-[calc(64px+env(safe-area-inset-bottom))] left-0 z-10 flex items-center justify-between gap-2 border-t border-beige bg-blanco px-3 py-2 md:bottom-0 md:left-(--staff-sidebar-width) md:px-6 lg:hidden">
-          <ScoopDrop
-            scoops={[{ id: String(dropKey), color: "var(--color-amarillo)" }]}
-            size={28}
-          />
-          <div className="hidden min-w-0 sm:block">
-            <p className="text-sm text-marron-claro tabular-nums">
-              {unitCount} {unitCount === 1 ? "producto" : "productos"}
+        <div className="fixed right-0 bottom-[calc(64px+env(safe-area-inset-bottom))] left-0 z-10 grid border-t border-beige bg-blanco md:bottom-0 md:left-(--staff-sidebar-width) lg:hidden">
+          {quoteReady && insufficientSupplies.length > 0 && (
+            <p
+              className="flex items-start gap-2 border-b border-beige bg-amarillo px-3 py-2 text-sm font-semibold text-marron md:px-6"
+              role="alert"
+            >
+              <AlertCircle
+                aria-hidden="true"
+                className="mt-0.5 shrink-0"
+                size={16}
+              />
+              <span className="min-w-0 wrap-anywhere">
+                Stock insuficiente: {insufficientSupplies.join(", ")}.
+              </span>
             </p>
-            <p className="font-serif text-[22px] leading-tight text-marron tabular-nums">
-              {quote && quoteReady ? formatUsd(quote.totalCents) : "..."}
-            </p>
+          )}
+          <div className="flex items-center justify-between gap-2 px-3 py-2 md:px-6">
+            <ScoopDrop
+              scoops={[{ id: String(dropKey), color: "var(--color-amarillo)" }]}
+              size={28}
+            />
+            <div className="hidden min-w-0 sm:block">
+              <p className="text-sm text-marron-claro tabular-nums">
+                {unitCount} {unitCount === 1 ? "producto" : "productos"}
+              </p>
+              <p className="font-serif text-[22px] leading-tight text-marron tabular-nums">
+                {quote && quoteReady ? formatUsd(quote.totalCents) : "..."}
+              </p>
+            </div>
+
+            <Button
+              className="shrink-0 px-3 text-[15px] tabular-nums"
+              onClick={() => setMobileOrderOpen(true)}
+              variant="secondary"
+            >
+              <ShoppingBasket aria-hidden="true" size={18} />
+              <span>Ver pedido ({unitCount})</span>
+            </Button>
+
+            <Button
+              className="counter-charge min-w-0 flex-1 px-3.5 text-[16px] tabular-nums sm:flex-none sm:px-5"
+              disabled={!canCharge}
+              onClick={handleOpenPayment}
+              variant="primary"
+            >
+              {quoteLoading ? (
+                "Calculando..."
+              ) : quote && quoteReady ? (
+                <>
+                  Cobrar{" "}
+                  <span className="order-amount" key={quote.totalCents}>
+                    {formatUsd(quote.totalCents)}
+                  </span>
+                </>
+              ) : (
+                "Cobrar"
+              )}
+            </Button>
           </div>
-
-          <Button
-            className="shrink-0 px-3 text-[15px] tabular-nums"
-            onClick={() => setMobileOrderOpen(true)}
-            variant="secondary"
-          >
-            <ShoppingBasket aria-hidden="true" size={18} />
-            <span>Ver pedido ({unitCount})</span>
-          </Button>
-
-          <Button
-            className="counter-charge min-w-0 flex-1 px-3.5 text-[16px] tabular-nums sm:flex-none sm:px-5"
-            disabled={!canCharge}
-            onClick={handleOpenPayment}
-            variant="primary"
-          >
-            {quoteLoading ? (
-              "Calculando..."
-            ) : quote && quoteReady ? (
-              <>
-                Cobrar{" "}
-                <span className="order-amount" key={quote.totalCents}>
-                  {formatUsd(quote.totalCents)}
-                </span>
-              </>
-            ) : (
-              "Cobrar"
-            )}
-          </Button>
         </div>
       )}
 
@@ -547,6 +577,7 @@ export function CashierPos({
           <OrderPanel
             dropKey={dropKey}
             entries={cart.entries}
+            insufficientSupplies={quoteReady ? insufficientSupplies : []}
             onCharge={handleOpenPayment}
             discount={discount}
             onClear={handleClearCart}
