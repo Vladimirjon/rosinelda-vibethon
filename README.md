@@ -183,4 +183,4 @@ Pagos, facturas, clientes y precios son de demostración: sin pasarela real, sin
 
 Young Serif y Source Sans 3 (SIL OFL 1.1), Lucide (ISC), qrcode-generator (MIT). La foto del agua embotellada es de [Unsplash](https://unsplash.com/photos/blue-lid-clear-plastic-bottle-Z2NCX2qIIjg), de uso libre; las demás, los videos y los recortes de `public/sitio` salen del material del local. Las voces del video se generaron con ElevenLabs. Myriad Pro, la fuente oficial de la marca, es comercial y no se incluye. El logo, las fotos y los textos de marca pertenecen a La Rosinelda.
 
-Para las licencias de las demás dependencias, consulta [package.json](package.json).
+La lista completa de dependencias está en [package.json](package.json).

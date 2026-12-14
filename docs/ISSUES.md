@@ -1,5 +1,7 @@
 # Issues propuestos (pendientes de tu aprobación)
 
+> **Lista inicial, escrita antes de programar.** El estado real de cada tarea está en los [issues de GitHub](https://github.com/Vladimirjon/rosinelda-vibethon/issues?q=is%3Aissue).
+
 Aún no existen en GitHub. Se crean al iniciar las 72 horas. Las horas son estimaciones.
 
 Quién: **Cx** Codex, **Ag** Antigravity, **Cp** Copilot, **Cl** Claude (revisa e integra), **Tú**.

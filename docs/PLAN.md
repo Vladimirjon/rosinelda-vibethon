@@ -1,5 +1,7 @@
 # Plan VibeThon 2026, Rosinelda (para aprobar)
 
+> **Plan inicial, escrito antes de programar.** Se conserva como registro de decisiones. Lo que se construyó está en el [README](../README.md) y el diseño final, en [DESIGN.md](DESIGN.md).
+
 Fuentes: bases oficiales (PDF), guía visual recibida, auditoría de datos de Codex (`datos.md`), propuesta de arquitectura de Claude Opus y propuesta de diseño de Antigravity (`diseno.md`). Lo marcado *inferencia* no viene de un documento oficial.
 
 ## Decisiones acordadas

@@ -1,5 +1,7 @@
 # Guion del video de entrega (issue #27)
 
+> **Guion inicial.** El video final cambió durante la producción: [ver en YouTube](https://youtu.be/oZnaRM9-P6U).
+
 - **URL de grabación:** https://rosinelda-vibethon-topaz.vercel.app (siempre en producción, nunca en local).
 - **Duración objetivo:** 3:40 (las bases exigen entre 2:00 y 4:00; fuera de ese rango hay descalificación; quedan 20 segundos de margen antes de 4:00).
 - **Ritmo de voz:** máximo 2,3 palabras por segundo por bloque, en español de Ecuador, con frases cortas y tono natural.

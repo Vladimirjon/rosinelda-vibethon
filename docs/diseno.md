@@ -1,5 +1,7 @@
 # Propuesta de diseño y producto (Antigravity)
 
+> **Propuesta inicial.** El diseño final está en [DESIGN.md](DESIGN.md).
+
 C1:OK(AA L37-44)|C2:OK(4pant L18-29)|C3:OK(POS L20-21)|C4:OK(Web L26)|C5:OK(8id L29)|C6:OK(3anim L45)|C7:OK(3:45 L32)|C8:OK(Recorte L60)|AGENTS:OK
 
 - 1. Dirección visual: heladería 1988 fresca/editorial en web; POS/Cocina táctil limpio. Comprimir 1,2 GB a WebP en Blob gratis (brief.md:11,36,48) INFERIDO
