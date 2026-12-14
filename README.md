@@ -1,5 +1,9 @@
 # La Rosinelda: gestión del local y sitio promocional
 
+**[Abrir la aplicación](https://rosinelda-vibethon-topaz.vercel.app)** | **[Ver el video](https://youtu.be/oZnaRM9-P6U)** | **[Uso de IA](#uso-de-herramientas-de-ia)** | **[Credenciales de demostración](#credenciales-de-demostración)**
+
+[![Portada de La Rosinelda: una copa de helado con fruta y el texto "El placer de saborear"](docs/portada-aplicacion.webp)](https://rosinelda-vibethon-topaz.vercel.app)
+
 Aplicación web para La Rosinelda, heladería, frutería y cafetería de Ibarra, desde 1988. Hecha para el VibeThon 2026 de IEEE Computer Society UTN SBC (reto Rosinelda, individual, 72 horas).
 
 Dos funciones en una sola aplicación responsive:
@@ -7,6 +11,12 @@ Dos funciones en una sola aplicación responsive:
 - **Promoción:** un sitio público con la carta, las promociones y los datos de contacto, que se actualiza desde el panel.
 
 **Producción:** https://rosinelda-vibethon-topaz.vercel.app (Vercel despliega desde `main`).
+
+## Video
+
+Pitch y demostración de la aplicación en producción (3:44).
+
+[![Ver el video de La Rosinelda en YouTube](docs/portada-video.webp)](https://youtu.be/oZnaRM9-P6U)
 
 ## Qué hace
 
@@ -110,9 +120,13 @@ Decisiones clave: el precio de catálogo incluye IVA (15 %, configurable); el di
 
 El desarrollo se hizo con asistencia de IA, como permiten las bases. La persona define las decisiones y responde por el resultado; las herramientas se reparten el trabajo:
 
-- **Claude (Anthropic):** planificación, arquitectura, integración, correcciones puntuales y verificación en navegador.
-- **Codex (OpenAI):** esquema y lógica de datos, transacciones, pruebas, el rediseño, la cocina y los extras.
-- **Antigravity (Google):** propuesta de diseño, prototipos y revisión independiente del código.
+| Herramienta | Modelos | Para qué se usó |
+|---|---|---|
+| Claude Code (Anthropic) | Claude Opus 5.5, Sonnet 5.5 y Haiku 5.5 | Planificación, arquitectura, integración, correcciones puntuales y verificación en navegador |
+| Codex (OpenAI) | GPT-6.2 Sol, y GPT-6 Luna para lectura | Esquema y lógica de datos, transacciones, pruebas, rediseño, cocina, extras y revisión cruzada |
+| Antigravity (Google) | Gemini 4 Neon, en esfuerzo medio y alto | Propuesta de diseño, prototipos, implementación y revisión independiente del código |
+| GitHub Copilot | Selección automática (usó GPT-6 Luna) y Claude Sonnet 5.5 | Tareas pequeñas y revisiones puntuales |
+| ElevenLabs | Eleven Multilingual v2 | Voces del video. No forma parte de la aplicación |
 
 Cómo se trabajó con ellas: cada tarea tiene un issue con su "Terminado cuando"; un agente implementa en una rama aparte, otro revisa de forma independiente, y nada se da por listo sin medirlo (pruebas, tamaños de pantalla de 375 a 1280 px, detector de diseño). La investigación de la heladería, el estudio de usuarios y las decisiones están en [docs/](docs/).
 
@@ -167,6 +181,6 @@ Pagos, facturas, clientes y precios son de demostración: sin pasarela real, sin
 
 ## Licencias de terceros
 
-Young Serif y Source Sans 3 (SIL OFL 1.1), Lucide (ISC), qrcode-generator (MIT). La foto del agua embotellada es de [Unsplash](https://unsplash.com/photos/blue-lid-clear-plastic-bottle-Z2NCX2qIIjg), de uso libre; las demás, los videos y los recortes de `public/sitio` salen del material del local. Myriad Pro, la fuente oficial de la marca, es comercial y no se incluye. El logo, las fotos y los textos de marca pertenecen a La Rosinelda.
+Young Serif y Source Sans 3 (SIL OFL 1.1), Lucide (ISC), qrcode-generator (MIT). La foto del agua embotellada es de [Unsplash](https://unsplash.com/photos/blue-lid-clear-plastic-bottle-Z2NCX2qIIjg), de uso libre; las demás, los videos y los recortes de `public/sitio` salen del material del local. Las voces del video se generaron con ElevenLabs. Myriad Pro, la fuente oficial de la marca, es comercial y no se incluye. El logo, las fotos y los textos de marca pertenecen a La Rosinelda.
 
 Para las licencias de las demás dependencias, consulta [package.json](package.json).
